@@ -263,6 +263,12 @@ body.v-house .house{max-width:380px}
 .sbar label{display:inline-flex;align-items:center;gap:8px;min-height:44px}
 .sbar input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue)}
 .sbar .sinfo{font-size:.85rem;color:var(--muted);margin:0}
+.sbar .wsmsg{color:var(--ink);font-weight:700}
+.wsname{flex:1;min-width:200px;min-height:44px;font:inherit;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.hlist{display:flex;flex-direction:column;gap:6px}
+.hitem{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;border:2px solid var(--line);border-radius:12px}
+.hitem>span{flex:1;min-width:160px;display:flex;flex-direction:column}
+.hitem small{color:var(--muted)}
 #spages{--f:1;flex:1;overflow:auto;padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:18px}
 .swrap{width:calc(210mm * var(--f));height:calc(297mm * var(--f));flex:none;box-shadow:0 6px 24px rgba(0,0,0,.35);background:#fff}
 .sheet{width:210mm;height:297mm;transform:scale(var(--f));transform-origin:top left;box-sizing:border-box;padding:12mm 14mm 10mm;background:#fff;color:#1f2937;position:relative;overflow:hidden;font-family:'Andika',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -1081,10 +1087,15 @@ const WSH={
   deckel:{view:'box',title:'Box mit Deckel',icon:'box',text:'Die Zahl auf der Box sagt, wie viele Kugeln es zusammen sind. Wie viele liegen links, wie viele rechts? Auch unter dem Deckel!'},
   protokoll:{view:'both',title:'Schüttel-Protokoll',icon:'both',text:'Schüttle die Box. Male die Kugeln in die Box und schreib die Zahlen darunter. Trag die Zerlegung ins Haus ein.'}
 };
-const WS={type:'luecken',types:['luecken'],ns:[6],zero:true,sol:true,heft:false,booklet:false,pages:5};
+const WS={type:'luecken',types:['luecken'],ns:[6],zero:true,sol:true,heft:false,booklet:false,pages:5,seed:1};
+/* Würfel-Code: Arbeitsblätter nutzen einen eigenen Zufall mit Startwert (seed).
+   Gleicher Code + gleiche Einstellungen = genau dasselbe Heft (für Heft-Link und „Gemerkte Hefte“). */
+let wsRand=Math.random; const wrnd=k=>Math.floor(wsRand()*k);
+const seeded=a=>()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+const newSeed=()=>1+Math.floor(Math.random()*2147483000);
 let wsPages=[], wsUid=0, mem=null;
 const RED='#C2382F', BLUE='#1F5FBF', INK='#1f2937', SOLC='#6b7280';
-const shuf=a=>{ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const shuf=a=>{ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=wrnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const decomp=(n,z)=>{ const r=[]; for(let a=z?0:1;a<=(z?n:n-1);a++) r.push({a,b:n-a}); return r; };
 const exFirst=l=>{ const k=l.findIndex(t=>t.a>0&&t.b>0); if(k>0) [l[0],l[k]]=[l[k],l[0]]; return l; };
 /* Gegen Wiederholungen (v. a. im Übungsheft): Zahlen kommen wie von einem Kartenstapel,
@@ -1092,7 +1103,7 @@ const exFirst=l=>{ const k=l.findIndex(t=>t.a>0&&t.b>0); if(k>0) [l[0],l[k]]=[l[
    benutzte Zeilen/Zerlegungen bevorzugt, und die Lücke wechselt die Seite. */
 function wsStack(){ let pile=[], last=null; return ()=>{ if(!pile.length){ pile=shuf(WS.ns); if(pile.length>1&&pile[0]===last) pile.push(pile.shift()); } return last=pile.shift(); }; }
 const pickRows=(n,k,kind='h',noZero=false,seen=null)=>{ const key=kind+n, c=mem.rows[key]||(mem.rows[key]={}); let cand=decomp(n,WS.zero).filter(x=>!noZero||(x.a>0&&x.b>0)); if(seen){ const f=cand.filter(x=>!seen.has(n+'-'+x.a)); if(f.length) cand=f; } const r=shuf(cand).sort((x,y)=>(c[x.a]||0)-(c[y.a]||0)).slice(0,k); r.forEach(x=>c[x.a]=(c[x.a]||0)+1); return r; };
-const pickSide=key=>{ const p=mem.side[key], s=p?(p==='l'?'r':'l'):(Math.random()<.5?'l':'r'); mem.side[key]=s; return s; };
+const pickSide=key=>{ const p=mem.side[key], s=p?(p==='l'?'r':'l'):(wsRand()<.5?'l':'r'); mem.side[key]=s; return s; };
 
 function wsGen(t,next){
   const single=WS.ns.length===1, n0=WS.ns[0], z=WS.zero;
@@ -1106,7 +1117,7 @@ function wsGen(t,next){
   }
   if(t==='geordnet'){
     const ns=single?[n0,n0]:Array.from({length:3},next);
-    return ns.map((n,i)=>({n,rows:decomp(n,z).map((x,k)=>{ if(!k) return {...x,blank:null,ex:i===0}; const r=Math.random(); return {...x,blank:r<.25?null:pickSide('o'+n+'-'+x.a)}; })}));
+    return ns.map((n,i)=>({n,rows:decomp(n,z).map((x,k)=>{ if(!k) return {...x,blank:null,ex:i===0}; const r=wsRand(); return {...x,blank:r<.25?null:pickSide('o'+n+'-'+x.a)}; })}));
   }
   if(t==='bilder'||t==='deckel'){
     let zeros=0; const seen=new Set(); // höchstens eine Zerlegung mit 0 pro Seite, keine Aufgabe doppelt
@@ -1114,7 +1125,7 @@ function wsGen(t,next){
     exFirst(out); out[0].ex=true; return out;
   }
   const n=single?n0:next(), d=decomp(n,z), inner=d.filter(x=>x.a>0&&x.b>0), src=inner.length?inner:d;
-  return {n,ex:src[rnd(src.length)],rows:d.length};
+  return {n,ex:src[wrnd(src.length)],rows:d.length};
 }
 
 const hatch=id=>`<pattern id="${id}" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="2.4" fill="#fdeceb"/><line x1="0" y1="0" x2="0" y2="2.4" stroke="${RED}" stroke-width=".45" stroke-opacity=".55"/></pattern>`;
@@ -1210,7 +1221,7 @@ function wsDeck(){
   </div><div class="sfoot"><span>Schüttelbox und Zahlenhaus · Übungsheft</span><span>Datum auf die Linie, fertige Seite abhaken</span></div></div>`;
 }
 function wsNew(){
-  mem={rows:{},side:{}}; const next=wsStack();
+  wsRand=seeded(WS.seed); mem={rows:{},side:{}}; const next=wsStack();
   if(WS.heft){ const ts=WS.types, cnt=Math.max(WS.pages,ts.length); wsPages=Array.from({length:cnt},(_,i)=>{ const type=ts[i%ts.length]; return {type,d:wsGen(type,next)}; }); }
   else wsPages=[{type:WS.type,d:wsGen(WS.type,next)}];
 }
@@ -1223,7 +1234,10 @@ function wsRender(){
     +btn(false,'4 bis 10','range:4-10')+btn(false,'nur eine','one');
   const solPages=wsPages.filter(p=>p.type!=='protokoll').length;
   const pages=(WS.heft?1:0)+wsPages.length+(WS.sol?solPages:0);
-  bar.innerHTML=`<div class="stop"><h2>Arbeitsblätter</h2><button type="button" class="tool print" data-act="print">🖨 Drucken</button><button type="button" class="tool" data-act="close">Schließen</button></div>
+  const nH=hefteLoad().length;
+  bar.innerHTML=`<div class="stop"><h2>Arbeitsblätter</h2><button type="button" class="tool print" data-act="print">🖨 Drucken</button><button type="button" class="tool" data-act="save" aria-pressed="${wsUI.mode==='save'}">⭐ Merken</button><button type="button" class="tool" data-act="link">🔗 Link</button><button type="button" class="tool" data-act="list" aria-pressed="${wsUI.mode==='list'}">📂 Gemerkte Hefte${nH?' ('+nH+')':''}</button><button type="button" class="tool" data-act="close">Schließen</button></div>
+    ${wsUI.msg?`<p class="sinfo wsmsg">${esc(wsUI.msg)}</p>`:''}${wsUI.link?`<input id="wsLink" class="linkout" readonly value="${esc(wsUI.link)}" aria-label="Link">`:''}
+    ${wsExtraBar()}
     <div class="srow"><span class="slab">Nur Haus</span>${grp('house')}</div>
     <div class="srow"><span class="slab">Nur Box</span>${grp('box')}</div>
     <div class="srow"><span class="slab">Box + Haus</span>${grp('both')}</div>
@@ -1261,16 +1275,72 @@ function wsBookletInfo(solPages){
     +' Falls die Rückseiten auf dem Kopf stehen: die andere Wende-Richtung wählen.';
 }
 function wsFit(){ const sp=$('#spages'); if(!sp) return; const w=sp.clientWidth-24, mm=96/25.4; sp.style.setProperty('--f',Math.min(1,w/((sp.classList.contains('landscape')?297:210)*mm)).toFixed(4)); }
-function openSheets(){
-  WS.ns=[Math.max(2,Math.min(10,S.n))]; WS.zero=!!S.zero;
-  WS.type=S.view==='house'?'luecken':S.view==='box'?'bilder':'protokoll'; WS.types=[WS.type];
+function openSheets(st){
+  if(st&&st.types) Object.assign(WS,st);
+  else { WS.ns=[Math.max(2,Math.min(10,S.n))]; WS.zero=!!S.zero; WS.seed=newSeed();
+    WS.type=S.view==='house'?'luecken':S.view==='box'?'bilder':'protokoll'; WS.types=[WS.type]; }
+  wsUI={mode:null,msg:'',link:''};
   $('#settings').open=false; $('#sheets').hidden=false; document.body.style.overflow='hidden';
   wsNew(); wsRender();
+}
+const TCODE={luecken:'l',ganz:'g',geordnet:'o',bilder:'b',deckel:'d',protokoll:'p'};
+const nRanges=l=>{ const r=[]; for(let i=0;i<l.length;i++){ let j=i; while(j+1<l.length&&l[j+1]===l[j]+1) j++; r.push(j>i?l[i]+'-'+l[j]:String(l[i])); i=j; } return r.join(','); };
+function heftCode(){
+  const ts=WS.heft?WS.types:[WS.type];
+  return ['1',ts.map(t=>TCODE[t]).join(''),nRanges(WS.ns),(WS.zero?'z':'')+(WS.sol?'l':'')+(WS.heft?'h':'')+(WS.heft&&WS.booklet?'b':''),WS.pages,WS.seed.toString(36)].join('~');
+}
+function heftFrom(code){
+  try{
+    const [v,ts,ns,fl,pg,sd]=String(code).split('~'); if(v!=='1') return null;
+    const types=[...ts].map(c=>Object.keys(TCODE).find(k=>TCODE[k]===c)).filter(Boolean);
+    const nums=[]; ns.split(',').forEach(x=>{ const [a,b]=x.split('-').map(Number); for(let i=a;i<=(b||a);i++) if(i>=2&&i<=10&&!nums.includes(i)) nums.push(i); });
+    const seed=parseInt(sd,36), pages=+pg;
+    if(!types.length||!nums.length||!(seed>0)||![3,5,7,9,11,15].includes(pages)) return null;
+    return {type:types[0],types,ns:nums.sort((a,b)=>a-b),zero:fl.includes('z'),sol:fl.includes('l'),heft:fl.includes('h'),booklet:fl.includes('b'),pages,seed};
+  }catch(e){ return null; }
+}
+const heftURL=code=>location.origin+location.pathname+'?heft='+code;
+const HKEY='schuettelbox-hefte';
+let wsUI={mode:null,msg:'',link:''};
+function hefteLoad(){ try{ const l=JSON.parse(localStorage.getItem(HKEY)||'[]'); return Array.isArray(l)?l:[]; }catch(e){ return []; } }
+function hefteSave(l){ try{ localStorage.setItem(HKEY,JSON.stringify(l)); return true; }catch(e){ return false; } }
+function wsDefaultName(){
+  const ts=[...new Set(wsPages.map(p=>p.type))], d=new Date();
+  return (WS.heft?'Übungsheft':WSH[WS.type].title)+(WS.heft&&ts.length===1?' '+WSH[ts[0]].title:'')+' · '+(WS.ns.length===1?'Zahl ':'Zahlen ')+nRanges(WS.ns).replace(/-/g,'–')+(WS.zero?'':' ohne 0')+' · '+d.getDate()+'.'+(d.getMonth()+1)+'.';
+}
+async function wsCopy(url){
+  wsUI.link=url; let ok=false;
+  try{ await navigator.clipboard.writeText(url); ok=true; }catch(e){}
+  wsUI.msg=ok?'✓ Link kopiert. Er öffnet genau dieses Heft – auf jedem Gerät.':'Link unten markieren und kopieren:';
+  wsRender();
+  if(!ok){ const i=$('#wsLink'); if(i){ try{ i.focus(); i.select(); if(document.execCommand('copy')){ wsUI.msg='✓ Link kopiert. Er öffnet genau dieses Heft – auf jedem Gerät.'; wsRender(); } }catch(e){} } }
+}
+function wsExtraBar(){
+  const esc2=esc;
+  if(wsUI.mode==='save') return `<div class="srow"><span class="slab">Name</span><input id="wsName" class="wsname" maxlength="60" value="${esc2(wsDefaultName())}" aria-label="Name für das Heft"><button type="button" class="tool" data-act="dosave">Merken</button><button type="button" class="tool" data-act="cancel">Abbrechen</button></div>
+    <p class="sinfo">Wird nur auf diesem Gerät gespeichert. Bitte keine vollständigen Kindernamen – z. B. „Gruppe Igel“ reicht.</p>`;
+  if(wsUI.mode==='list'){
+    const l=hefteLoad();
+    return `<div class="hlist">${l.length?l.map((h,i)=>`<div class="hitem"><span><b>${esc2(h.name)}</b><small>${esc2(h.date||'')}</small></span><button type="button" class="tool" data-act="hopen:${i}">Öffnen</button><button type="button" class="tool" data-act="hcopy:${i}">🔗 Link</button><button type="button" class="tool" data-act="hdel:${i}" aria-label="Löschen">✕</button></div>`).join(''):'<p class="sinfo">Noch keine Hefte gemerkt.</p>'}</div>`;
+  }
+  return '';
 }
 function closeSheets(){ $('#sheets').hidden=true; document.body.style.overflow=''; }
 $('#sbar').addEventListener('click',e=>{
   const el=e.target.closest('[data-act]'); if(!el) return; const [a,v]=el.dataset.act.split(':');
   if(a==='print'){ window.print(); return; }
+  if(a==='link'){ wsUI.mode=null; wsCopy(heftURL(heftCode())); return; }
+  if(a==='save'){ wsUI={mode:wsUI.mode==='save'?null:'save',msg:'',link:''}; wsRender(); const i=$('#wsName'); if(i){ i.focus(); i.select(); } return; }
+  if(a==='list'){ wsUI={mode:wsUI.mode==='list'?null:'list',msg:'',link:''}; wsRender(); return; }
+  if(a==='cancel'){ wsUI.mode=null; wsRender(); return; }
+  if(a==='dosave'){ const name=($('#wsName').value||'').trim()||wsDefaultName(); const d=new Date(); const l=hefteLoad();
+    l.unshift({name,code:heftCode(),date:d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear()});
+    wsUI={mode:null,link:'',msg:hefteSave(l.slice(0,100))?`✓ Gemerkt als „${name}“. Zu finden unter „Gemerkte Hefte“.`:'Speichern ging nicht (Speicher voll oder privater Modus).'}; wsRender(); return; }
+  if(a==='hopen'){ const h=hefteLoad()[+v], st=h&&heftFrom(h.code); if(!st){ wsUI.msg='Dieses Heft lässt sich nicht mehr öffnen.'; wsRender(); return; }
+    Object.assign(WS,st); wsNew(); wsUI={mode:null,link:'',msg:`Geöffnet: „${h.name}“`}; wsRender(); $('#spages').scrollTop=0; return; }
+  if(a==='hcopy'){ const h=hefteLoad()[+v]; if(h) wsCopy(heftURL(h.code)); return; }
+  if(a==='hdel'){ const l=hefteLoad(), h=l[+v]; if(!h||!confirm(`„${h.name}“ löschen?`)) return; l.splice(+v,1); hefteSave(l); wsRender(); return; }
+  wsUI={mode:null,msg:'',link:''};
   if(a==='close'){ closeSheets(); return; }
   if(a==='sol'){ WS.sol=el.checked; wsRender(); return; }
   if(a==='booklet'){ WS.booklet=el.checked; if(WS.booklet&&!WS.heft){ WS.heft=true; WS.types=[WS.type]; wsNew(); } wsRender(); return; }
@@ -1284,14 +1354,17 @@ $('#sbar').addEventListener('click',e=>{
   else if(a==='range'){ const [x,y]=v.split('-').map(Number); WS.ns=Array.from({length:y-x+1},(_,i)=>x+i); }
   else if(a==='one'){ WS.ns=[WS.ns[0]]; }
   else if(a==='zero') WS.zero=v==='1';
-  else if(a!=='new') return;
+  else if(a==='new') WS.seed=newSeed();
+  else return;
   wsNew(); wsRender();
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#sheets').hidden) closeSheets(); });
+$('#sbar').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='wsName'){ e.preventDefault(); const b=document.querySelector('#sbar [data-act=dosave]'); if(b) b.click(); } });
 window.addEventListener('resize',wsFit);
 
 renderPanel();
 setN(Math.min(S.n,S.zr));
+try{ const hc=new URLSearchParams(location.search).get('heft'); const st=hc&&heftFrom(hc); if(st) openSheets(st); }catch(e){}
 })();
 </script>
 </body>
