@@ -286,6 +286,11 @@ body.v-house .house{max-width:380px}
 .sheet .task.ex{border:.5mm dashed #6b7280}
 .sheet .tno{position:absolute;top:1.3mm;left:2.5mm;font-size:3.4mm;font-weight:700;color:#6b7280}
 .sheet .deck{display:flex;flex-direction:column;align-items:center;text-align:center}
+.sheet.land{width:297mm;height:210mm}
+.sheet .cbt{font-size:3.3mm;font-weight:700;border-bottom:.3mm solid #9ca3af;margin-bottom:1.5mm;padding-bottom:.5mm}
+.sheet .cbh{display:flex;flex-wrap:wrap;gap:2mm;align-items:flex-start}
+.sheet .cbb{display:grid;grid-template-columns:1fr 1fr;gap:.4mm 3mm;font-size:3.4mm;line-height:4.4mm}
+.sheet .cbn{font-size:3mm;color:#6b7280}
 .aland{width:297mm;height:210mm;display:flex;background:#fff;transform:scale(var(--f));transform-origin:top left;position:relative}
 .aland::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:.2mm dashed #d1d5db}
 .landscape .swrap{width:calc(297mm * var(--f));height:calc(210mm * var(--f))}
@@ -307,7 +312,7 @@ body.v-house .house{max-width:380px}
   #spages>.swrap{width:210mm!important;height:283mm!important}
   #spages>.swrap>.sheet{transform:scale(.952)!important;transform-origin:top center!important}
   #spages.landscape>.swrap{width:297mm!important;height:196mm!important}
-  #spages.landscape .aland{transform:scale(.932)!important;transform-origin:top center!important}
+  #spages.landscape .aland,#spages.landscape>.swrap>.sheet{transform:scale(.932)!important;transform-origin:top center!important}
 }
 </style>
 <style id="wsPageSize"></style>
@@ -1087,7 +1092,7 @@ const WSH={
   deckel:{view:'box',title:'Box mit Deckel',icon:'box',text:'Die Zahl auf der Box sagt, wie viele Kugeln es zusammen sind. Wie viele liegen links, wie viele rechts? Auch unter dem Deckel!'},
   protokoll:{view:'both',title:'Schüttel-Protokoll',icon:'both',text:'Schüttle die Box. Male die Kugeln in die Box und schreib die Zahlen darunter. Trag die Zerlegung ins Haus ein.'}
 };
-const WS={type:'luecken',types:['luecken'],ns:[6],zero:true,sol:true,heft:false,booklet:false,pages:5,seed:1};
+const WS={type:'luecken',types:['luecken'],ns:[6],zero:true,sol:true,heft:false,booklet:false,pages:5,seed:1,compact:true};
 /* Würfel-Code: Arbeitsblätter nutzen einen eigenen Zufall mit Startwert (seed).
    Gleicher Code + gleiche Einstellungen = genau dasselbe Heft (für Heft-Link und „Gemerkte Hefte“). */
 let wsRand=Math.random; const wrnd=k=>Math.floor(wsRand()*k);
@@ -1113,7 +1118,7 @@ function wsGen(t,next){
   }
   if(t==='ganz'){
     const ns=single?[n0,n0]:Array.from({length:3},next);
-    return ns.map((n,i)=>{ const g=pickRows(n,1,'g')[0], cnt=decomp(n,z).length; return {n,rows:[{...g,blank:null,ex:i===0}].concat(Array.from({length:cnt-1},()=>({blank:'both'})))}; });
+    return ns.map((n,i)=>{ const g=pickRows(n,1,'g')[0], cnt=decomp(n,z).length; return {n,rows:[{...g,blank:null,ex:i===0}].concat(decomp(n,z).filter(x=>x.a!==g.a).map(x=>({...x,blank:'both'})))}; });
   }
   if(t==='geordnet'){
     const ns=single?[n0,n0]:Array.from({length:3},next);
@@ -1233,7 +1238,10 @@ function wsRender(){
   const nums=[2,3,4,5,6,7,8,9,10].map(n=>btn(WS.ns.includes(n),n,'n:'+n,'style="min-width:46px;justify-content:center"')).join('')
     +btn(false,'4 bis 10','range:4-10')+btn(false,'nur eine','one');
   const solPages=wsPages.filter(p=>p.type!=='protokoll').length;
-  const pages=(WS.heft?1:0)+wsPages.length+(WS.sol?solPages:0);
+  const bk=WS.heft&&WS.booklet, compact=WS.heft&&WS.compact;
+  const solSheets=!WS.sol?[]:compact?wsCompactSol(bk):wsPages.map((p,i)=>p.type==='protokoll'?'':wsPage(p,true,WS.heft?i+1:0)).filter(Boolean);
+  const solPrint=compact?solSheets.length:(bk?Math.ceil(solSheets.length/2):solSheets.length);
+  const pages=(WS.heft?1:0)+wsPages.length+solPrint;
   const nH=hefteLoad().length;
   bar.innerHTML=`<div class="stop"><h2>Arbeitsblätter</h2><button type="button" class="tool print" data-act="print">🖨 Drucken</button><button type="button" class="tool" data-act="save" aria-pressed="${wsUI.mode==='save'}">⭐ Merken</button><button type="button" class="tool" data-act="link">🔗 Link</button><button type="button" class="tool" data-act="list" aria-pressed="${wsUI.mode==='list'}">📂 Gemerkte Hefte${nH?' ('+nH+')':''}</button><button type="button" class="tool" data-act="close">Schließen</button></div>
     ${wsUI.msg?`<p class="sinfo wsmsg">${esc(wsUI.msg)}</p>`:''}${wsUI.link?`<input id="wsLink" class="linkout" readonly value="${esc(wsUI.link)}" aria-label="Link">`:''}
@@ -1249,13 +1257,12 @@ function wsRender(){
       <button type="button" class="tool" data-act="new">🔀 Neue Zahlen</button></div>
     <div class="srow"><span class="slab">Übungsheft</span>
       <label><input type="checkbox" data-act="heft" ${WS.heft?'checked':''}> Mini-Übungsheft mit Deckblatt</label>
-      <label><input type="checkbox" data-act="booklet" ${WS.booklet&&WS.heft?'checked':''}> Als Broschüre (A5, gefaltet)</label></div>
+      <label><input type="checkbox" data-act="booklet" ${WS.booklet&&WS.heft?'checked':''}> Als Broschüre (A5, gefaltet)</label>
+      ${WS.heft?`<label><input type="checkbox" data-act="compact" ${WS.compact?'checked':''} ${WS.sol?'':'disabled'}> Lösungen kompakt (auf wenigen Seiten)</label>`:''}</div>
     ${WS.heft?`<div class="srow"><span class="slab">Seiten</span>${[3,5,7,9,11,15].map(n=>btn(WS.pages===n,n,'pages:'+n,'style="min-width:46px;justify-content:center"')).join('')}</div>
     <p class="sinfo">Übungsseiten ohne Deckblatt${WS.types.length>WS.pages?` (mindestens ${WS.types.length}, eine je gewählte Blatt-Art)`:''}. 3, 7, 11 oder 15 füllen eine Broschüre ohne leere Seiten.</p>`:''}
-    <p class="sinfo">${WS.heft&&WS.booklet?wsBookletInfo(solPages):`${pages} Seite${pages===1?'':'n'} · A4 hoch · Beim Drucken „Ränder: keine“ bzw. „Skalierung 100 %“ wählen. Links rot und schraffiert, damit es auch schwarz-weiß klappt.`}</p>`;
-  const solList=WS.sol?wsPages.map((p,i)=>p.type==='protokoll'?'':wsPage(p,true,WS.heft?i+1:0)).filter(Boolean):[];
+    <p class="sinfo">${WS.heft&&WS.booklet?wsBookletInfo(solPrint):`${pages} Seite${pages===1?'':'n'} · A4 hoch · Beim Drucken „Ränder: keine“ bzw. „Skalierung 100 %“ wählen. Links rot und schraffiert, damit es auch schwarz-weiß klappt.`}</p>`;
   const main=(WS.heft?[wsDeck()]:[]).concat(wsPages.map((p,i)=>wsPage(p,false,WS.heft?i+1:0)));
-  const bk=WS.heft&&WS.booklet;
   $('#wsPageSize').textContent=bk?'@media print{@page{size:A4 landscape;margin:0}}':'';
   $('#spages').classList.toggle('landscape',bk);
   if(bk){
@@ -1263,13 +1270,46 @@ function wsRender(){
     const P=[...main]; while(P.length%4) P.push('<div class="sheet"></div>');
     const N=P.length, two=(l,r)=>`<div class="swrap"><div class="aland"><div class="a5">${l}</div><div class="a5">${r||''}</div></div></div>`;
     let out=''; for(let k=0;k<N/4;k++) out+=two(P[N-1-2*k],P[2*k])+two(P[2*k+1],P[N-2-2*k]);
-    for(let k=0;k<solList.length;k+=2) out+=two(solList[k],solList[k+1]);
+    if(compact) out+=solSheets.map(h=>`<div class="swrap">${h}</div>`).join('');
+    else for(let k=0;k<solSheets.length;k+=2) out+=two(solSheets[k],solSheets[k+1]);
     $('#spages').innerHTML=out;
-  } else $('#spages').innerHTML=main.concat(solList).map(h=>`<div class="swrap">${h}</div>`).join('');
+  } else $('#spages').innerHTML=main.concat(solSheets).map(h=>`<div class="swrap">${h}</div>`).join('');
   wsFit();
 }
-function wsBookletInfo(solPages){
-  const N=Math.ceil((1+wsPages.length)/4)*4, sides=N/2, solS=WS.sol?Math.ceil(solPages/2):0;
+/* Kompakte Lösungen: pro Heftseite ein Block (Mini-Häuser bzw. Gleichungen), in Spalten gepackt.
+   Höhen werden in mm geschätzt, damit die Seiten ohne Messen umbrechen. */
+function wsCompactSol(land){
+  const W=land?297:210, H=land?210:297, cols=land?4:3, gap=5, colW=(W-28-(cols-1)*gap)/cols, avail=H-22-24-10; // Kopf, Fuß und Sicherheitsabstand
+  const cell=7.2, rowH=4.4, hw=2*cell+12; // zwei Mini-Häuser nebeneinander je Spalte
+  const blocks=wsPages.map((pg,i)=>{
+    const t=pg.type, title=`<div class="cbt">Seite ${i+1} · ${WSH[t].title}</div>`;
+    if(t==='protokoll') return {h:18,html:title+'<div class="cbn">Eigene Lösungen der Kinder (Haus: alle Zerlegungen von '+pg.d.n+').</div>'};
+    if(t==='bilder'||t==='deckel'){
+      let k=0; const it=pg.d.map(x=>`<span>${x.ex?'★':(++k)+')'} ${x.n} = <b style="color:${RED}">${x.a}</b> + <b style="color:${BLUE}">${x.b}</b></span>`).join('');
+      return {h:7.5+Math.ceil(pg.d.length/2)*4.8+2,html:title+`<div class="cbb">${it}</div>`};
+    }
+    const per=Math.max(1,Math.floor((colW+2)/(hw+2))); let h=7.5;
+    for(let r=0;r<pg.d.length;r+=per) h+=Math.max(...pg.d.slice(r,r+per).map(x=>cell*.85+x.rows.length*rowH+2))+2;
+    return {h,html:title+`<div class="cbh">${pg.d.map(x=>houseSVG(x,{sol:true,cell,rowH})).join('')}</div>`};
+  });
+  // erste Spalte nehmen, in die der Block noch passt; sonst neue Seite
+  const pages=[]; let cur=null;
+  const fresh=()=>{ cur={c:Array.from({length:cols},()=>[]),u:Array(cols).fill(0)}; pages.push(cur); };
+  fresh();
+  blocks.forEach(b=>{
+    let i=cur.u.findIndex(u=>u+b.h<=avail);
+    if(i<0){ fresh(); i=0; }
+    cur.c[i].push(b.html); cur.u[i]+=b.h+4;
+  });
+  pages.forEach((pg,k)=>pages[k]=pg.c.filter(c=>c.length));
+  const nums=[...new Set(wsPages.flatMap(p=>wsNums(p.type,p.d)))].sort((x,y)=>x-y);
+  return pages.map((cs,k)=>`<div class="sheet${land?' land':''}">
+    <div class="sh">${ICONS.both}<div><div class="ssub">Schüttelbox und Zahlenhaus · ${wsSub(nums)}</div><div class="stit">Lösungen <em>Übungsheft${pages.length>1?' · '+(k+1)+'/'+pages.length:''}</em></div></div></div>
+    <div style="display:flex;gap:${gap}mm;margin-top:4mm;align-items:flex-start">${cs.map(c=>`<div style="width:${colW}mm;display:flex;flex-direction:column;gap:4mm">${c.join('')}</div>`).join('')}</div>
+    <div class="sfoot"><span>Schüttelbox und Zahlenhaus · Lösungen</span><span>grau = von den Kindern einzutragen</span></div></div>`);
+}
+function wsBookletInfo(solPrint){
+  const N=Math.ceil((1+wsPages.length)/4)*4, sides=N/2, solS=WS.sol?solPrint:0;
   return `Broschüre: ${N/4} Blatt Papier, ${sides} Druckseiten (A4 quer), Drucker: <b>Querformat, beidseitig, „oben nach unten“ wenden</b> (kurze Kante), dann in der Mitte falten – Deckblatt außen, Seiten 1–${wsPages.length} der Reihe nach${N>1+wsPages.length?', am Ende '+(N-1-wsPages.length)+' leere Seite'+(N-2-wsPages.length?'n':''):''}.`
     +(solS?` Lösungen: Druckseite ${sides+1}${solS>1?'–'+(sides+solS):''} (einseitig, im Druckdialog nur diese Seiten wählen).`:'')
     +' Falls die Rückseiten auf dem Kopf stehen: die andere Wende-Richtung wählen.';
@@ -1345,6 +1385,7 @@ $('#sbar').addEventListener('click',e=>{
   if(a==='sol'){ WS.sol=el.checked; wsRender(); return; }
   if(a==='booklet'){ WS.booklet=el.checked; if(WS.booklet&&!WS.heft){ WS.heft=true; WS.types=[WS.type]; wsNew(); } wsRender(); return; }
   if(a==='pages'){ WS.pages=+v; wsNew(); wsRender(); return; }
+  if(a==='compact'){ WS.compact=el.checked; wsRender(); return; }
   if(a==='heft'){ WS.heft=el.checked; if(WS.heft) WS.types=[WS.type]; else WS.type=WS.types[0]; }
   else if(a==='type'){
     if(WS.heft){ const has=WS.types.includes(v); if(has&&WS.types.length===1) return; WS.types=has?WS.types.filter(x=>x!==v):Object.keys(WSH).filter(k=>k===v||WS.types.includes(k)); WS.type=WS.types[0]; }
