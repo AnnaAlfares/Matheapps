@@ -296,6 +296,10 @@ body.v-house .house{max-width:380px}
 .landscape .swrap{width:calc(297mm * var(--f));height:calc(210mm * var(--f))}
 .a5{width:148.5mm;height:210mm;overflow:hidden;position:relative}
 .a5 .sheet{transform:scale(.70711)}
+/* Broschüre: jede A5-Seite rückt an ihren Außenrand – an der Falzkante bleibt ein Heftrand
+   von gut 2 cm frei (zum Lochen für den Schnellhefter). */
+.aland .a5 .sheet{transform:translateY(3mm) scale(.64);transform-origin:top left}
+.aland .a5:last-child .sheet{transform:translate(-61.5mm,3mm) scale(.64);transform-origin:top right} /* 148,5 − 210 mm: rechte Kante an den Außenrand */
 @media print{
   @page{size:A4 portrait;margin:0}
   :root,html,body{padding:0!important;background:#fff!important}
@@ -310,9 +314,10 @@ body.v-house .house{max-width:380px}
      dann wird sie etwas zu hoch und es entstehen leere Zwischenseiten. Deshalb jede Druckseite
      etwas niedriger als A4 und den Inhalt mittig verkleinert (Faltkante bleibt in der Mitte). */
   #spages>.swrap{width:210mm!important;height:283mm!important}
-  #spages>.swrap>.sheet{transform:scale(.952)!important;transform-origin:top center!important}
+  #spages>.swrap>.sheet{transform:scale(.952)!important;transform-origin:top right!important} /* breiterer Rand links zum Lochen */
   #spages.landscape>.swrap{width:297mm!important;height:196mm!important}
-  #spages.landscape .aland,#spages.landscape>.swrap>.sheet{transform:scale(.932)!important;transform-origin:top center!important}
+  #spages.landscape .aland{transform:none!important}
+  #spages.landscape>.swrap>.sheet{transform:scale(.932)!important;transform-origin:top center!important}
 }
 </style>
 <style id="wsPageSize"></style>
