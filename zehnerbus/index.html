@@ -203,6 +203,13 @@ main{max-width:1100px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-rig
 .sheet .task{padding:6mm 3mm 3mm}
 .sheet .bt{display:flex;flex-direction:column;gap:1.6mm;width:100%}
 .sheet .btop{display:flex;align-items:center;gap:3mm}
+.sheet .bbus{display:flex;gap:4mm;justify-content:center}
+.sheet .bt .bnote{position:absolute;top:1mm;left:9mm;font-size:4.4mm}
+.sheet .bt .bnote u{font-size:5.4mm}
+.sheet .bt .wbx{height:9.5mm;min-width:12mm;font-size:5.4mm}
+.sheet .bt{gap:1.2mm}
+.sheet .task:has(.bt){padding-top:7mm}
+.sheet .bcap{font-size:3.2mm;color:#4b5563;text-align:center;font-weight:700}
 .sheet .bnote{font-size:4.6mm;font-weight:700;line-height:1.25}
 .sheet .bnote u{text-decoration:none;font-size:6mm}
 .sheet .bln{display:flex;align-items:center;gap:2.5mm;font-size:3.7mm}
@@ -358,7 +365,7 @@ function renderAll(left,right,parkedOverride){
   drawBus($('#busCur'),left||seatsOf(v.cb),(left&&left.opts)||{});
   drawBus($('#busNext'),right||seatsOf(0),right?(right.opts||{}):{ghost:true});
   $('#nextBox').classList.toggle('on',!!right);
-  $('#nextCap').textContent=turn&&turn.dir<0?'Bus davor':'Nächster Bus';
+  $('#nextCap').textContent='Nächster Bus';
 }
 function setQ(t){ $('#qText').textContent=t; }
 function setMsg(t,cls){ const m=$('#msg'); m.textContent=t; m.className='msg'+(cls?' '+cls:''); }
@@ -397,7 +404,7 @@ function afterRoll(dir){
   if(dir>0){
     const free=10-have;
     if(n<=free){ anim(seatsOf(have),have,n,'r',()=>done(`${n} ${n===1?'steigt':'steigen'} ein. ${n===free?'Der Bus ist voll!':'Jetzt sitzen '+(have+n)+' im Bus.'}`)); return; }
-    ask('q1',have===0?`Der Bus ist leer. Es steigen ${n} ein. Wie viele passen in den Bus?`:`Im Bus sitzen ${have}. Es steigen ${n} ein. Wie viele passen noch in den Bus?`);
+    ask('q1',have===0?`Der Bus ist leer. Es steigen ${n} ein. Wie viele Plätze sind im Bus frei?`:`Im Bus sitzen ${have}. Es steigen ${n} ein. Wie viele Plätze sind im Bus noch frei?`);
   } else {
     if(n<=have){ out(seatsOf(have),have,n,()=>done(`${n} ${n===1?'steigt':'steigen'} aus. ${n===have?'Der Bus ist leer und fährt weg.':'Jetzt sitzen noch '+(have-n)+' im Bus.'}`)); return; }
     ask('q1',`Im Bus sitzen ${have}. Es steigen ${n} aus. Wie viele steigen aus diesem Bus aus?`);
@@ -448,10 +455,10 @@ function hideSplit(){ const b=$('#split'); b.hidden=true; b.innerHTML=''; }
 function hideAsk(){ $('#ans').hidden=true; $('#keypad').hidden=true; step='busy'; }
 function q1ok(k){
   const t=turn; t.k1=k; t.whole=t.n-k>10; hideAsk();
-  if(t.dir>0) anim(seatsOf(t.have),t.have,k,'r',()=>{ feedback(`Richtig! ${k} ${k===1?'passt':'passen'} noch rein. Der Bus ist voll.`,'good'); setTimeout(()=>{ renderAll(t.left,seatsOf(0),t.parked);
+  if(t.dir>0) anim(seatsOf(t.have),t.have,k,'r',()=>{ feedback((k===1?'Richtig! 1 Platz ist frei – 1 kann noch einsteigen. Der Bus ist voll.':`Richtig! ${k} Plätze sind frei – so viele können noch einsteigen. Der Bus ist voll.`),'good'); setTimeout(()=>{ renderAll(t.left,seatsOf(0),t.parked);
     if(t.whole) wholeBus(); else ask('q2','Wie viele steigen in den nächsten Bus?'); },700); });
   else out(seatsOf(t.have),t.have,k,()=>{ feedback(`Richtig! ${k} ${k===1?'steigt':'steigen'} aus. Dieser Bus ist jetzt leer.`,'good'); setTimeout(()=>{ renderAll(t.left,seatsOf(10),t.parked);
-    if(t.whole) wholeBus(); else ask('q2','Wie viele müssen aus dem Bus davor aussteigen?'); },700); });
+    if(t.whole) wholeBus(); else ask('q2','Wie viele steigen dann aus dem nächsten Bus aus?'); },700); });
 }
 /* Zwischenschritt ohne Frage (nur bei 2/3 Würfeln): ein ganzer Bus mit 10 steigt ein bzw. aus */
 function wholeBus(){
@@ -461,13 +468,13 @@ function wholeBus(){
     anim(seatsOf(0),0,10,'b',()=>setTimeout(()=>{ t.parked++; t.left=seatsOf(10,Array(10).fill('b')); renderAll(t.left,seatsOf(0),t.parked); ask('q2','Wie viele steigen dann in den nächsten Bus?'); },900),'R');
   } else {
     feedback('Aus einem ganzen Bus steigen alle 10 aus.','good');
-    out(seatsOf(10),10,10,()=>setTimeout(()=>{ t.parked--; renderAll(t.left,seatsOf(10),t.parked); ask('q2','Wie viele müssen dann aus dem Bus davor aussteigen?'); },900),'R');
+    out(seatsOf(10),10,10,()=>setTimeout(()=>{ t.parked--; renderAll(t.left,seatsOf(10),t.parked); ask('q2','Wie viele steigen dann noch aus dem nächsten Bus aus?'); },900),'R');
   }
 }
 function q2ok(k){
   const t=turn; hideAsk();
   if(t.dir>0) anim(seatsOf(0),0,k,'b',()=>done(`Richtig! ${k} ${k===1?'steigt':'steigen'} in den nächsten Bus. Der volle Bus fährt in den Busbahnhof.`,true),'R');
-  else out(seatsOf(10),10,k,()=>done(`Richtig! ${k} ${k===1?'steigt':'steigen'} aus dem Bus davor aus.`,true),'R');
+  else out(seatsOf(10),10,k,()=>done(`Richtig! ${k} ${k===1?'steigt':'steigen'} aus dem nächsten Bus aus.`,true),'R');
 }
 /* Zug fertig: Gesamtzahl ändern, Rechenweg zeigen (erster Teil rot, zweiter blau) */
 function done(text,crossed){
@@ -536,8 +543,8 @@ document.addEventListener('pointerdown',e=>{ const d=$('#settings'); if(d.open&&
    Erste Aufgabe = gelöstes Beispiel (★). Gerüst wie in der Schüttelbox und im Zahlenstrahl (Heft, Broschüre,
    kompakte Lösungen, Merken/Link mit Code). Erster Teil rot (schraffiert), zweiter Teil blau. */
 const WSH={
-  einsteigen:{grp:'bus',title:'Einsteigen',icon:'bus',text:'Im Bus sitzen schon einige. Es steigen noch welche ein. Wie viele passen noch rein? Wie viele kommen in den nächsten Bus? Schreib auch die Plusaufgabe.'},
-  aussteigen:{grp:'bus',title:'Aussteigen',icon:'bus',text:'Im Bus sitzen einige. Es steigen mehr aus, als im Bus sitzen. Wie viele steigen aus diesem Bus aus? Wie viele aus dem Bus davor? Schreib auch die Minusaufgabe.'},
+  einsteigen:{grp:'bus',title:'Einsteigen',icon:'bus',text:'Im Bus sitzen schon einige. Es steigen noch welche ein. Wie viele Plätze sind noch frei? Wie viele kommen in den nächsten Bus? Schreib auch die Plusaufgabe.'},
+  aussteigen:{grp:'bus',title:'Aussteigen',icon:'bus',text:'Im Bus sitzen einige. Es steigen mehr aus. Wie viele steigen aus diesem Bus aus? Wie viele dann aus dem nächsten Bus? Schreib auch die Minusaufgabe.'},
   rechenweg:{grp:'rechnen',title:'Rechenweg',icon:'calc',text:'Rechne über den Zehner. Erst bis zum Zehner (rot), dann den Rest (blau). Dann schreib das Ergebnis.'}
 };
 const WS={type:'einsteigen',types:['einsteigen'],goal:20,sol:true,heft:false,booklet:false,pages:5,seed:1,compact:true};
@@ -570,12 +577,14 @@ function wsGen(t){
 }
 
 /* Bus in mm: 10 Plätze in zwei Fünferreihen (wie in der App), have Fahrgäste grau (Kopf + Körper) */
-function busP(have,w){
+function busP(have,w,o){
   w=w||46; const h=(w*230/440).toFixed(2); let g=`<rect x="10" y="20" width="410" height="170" rx="26" fill="#f3f4f6" stroke="#374151" stroke-width="7"/><rect x="370" y="40" width="40" height="70" rx="8" fill="#fff" stroke="#374151" stroke-width="4"/>`;
   [110,340].forEach(x=>{ g+=`<circle cx="${x}" cy="194" r="24" fill="#374151"/><circle cx="${x}" cy="194" r="9" fill="#fff"/>`; });
   for(let i=0;i<10;i++){ const x=28+(i%5)*66, y=36+(i<5?0:72);
     g+=`<rect x="${x}" y="${y}" width="58" height="62" rx="10" fill="#fff" stroke="#6b7280" stroke-width="4"/>`;
-    if(i<have) g+=`<circle cx="${x+29}" cy="${y+24}" r="13" fill="#6b7280"/><path d="M${x+11} ${y+58} q18 -26 36 0 z" fill="#6b7280"/>`; }
+    const hit=o&&i>=o.from&&i<o.from+o.cnt, c=hit?o.col:'#6b7280';
+    if(i<have||hit) g+=`<circle cx="${x+29}" cy="${y+24}" r="13" fill="${c}"/><path d="M${x+11} ${y+58} q18 -26 36 0 z" fill="${c}"/>`;
+    if(hit&&o.x) g+=`<path d="M${x+6} ${y+6} L${x+52} ${y+56} M${x+52} ${y+6} L${x+6} ${y+56}" stroke="#111827" stroke-width="8" stroke-linecap="round"/>`; }
   return `<svg viewBox="0 0 440 230" style="width:${w}mm;height:${h}mm;display:block;flex:none" aria-hidden="true">${g}</svg>`;
 }
 const wbx=(cls,v,show,ex)=>`<span class="wbx${cls?' '+cls:''}${show&&!ex?' sol':''}">${show?`<i>${v}</i>`:''}</span>`;
@@ -585,9 +594,11 @@ function wsBody(d,sol,t){
       <div class="rw2">${k.s} ${k.op} ${wbx('r',k.a,sh,k.ex)} = ${m}, ${m} ${k.op} ${wbx('b',k.b,sh,k.ex)} = ${wbx('',k.r,sh,k.ex)}</div></div></div>`; }).join('')}</div>`;
   const plus=t==='einsteigen';
   return `<div class="sgrid" style="grid-template-columns:1fr 1fr;gap:6mm 4mm">${d.map((k,i)=>{ const sh=k.ex||sol;
-    return `<div class="task${k.ex?' ex':''}"><span class="tno">${k.ex?'★':i+1}</span><div class="bt"><div class="btop">${busP(k.have)}<div class="bnote">${plus?`Es steigen <u>${k.n}</u> ein.`:`Es steigen <u>${k.n}</u> aus.`}</div></div>
-      <div class="bln"><span style="color:${WRED}">${plus?'passen noch rein:':'aus diesem Bus:'}</span>${wbx('r',k.a,sh,k.ex)}</div>
-      <div class="bln"><span style="color:${WBLUE}">${plus?'in den nächsten Bus:':'aus dem Bus davor:'}</span>${wbx('b',k.b,sh,k.ex)}</div>
+    const oL=k.ex?(plus?{from:k.have,cnt:k.a,col:WRED}:{from:0,cnt:k.a,col:WRED,x:1}):null, oR=k.ex?{from:0,cnt:k.b,col:WBLUE,x:!plus}:null;
+    return `<div class="task${k.ex?' ex':''}"><span class="tno">${k.ex?'★':i+1}</span><div class="bt"><div class="bnote">${plus?`Es steigen <u>${k.n}</u> ein.`:`Es steigen <u>${k.n}</u> aus.`}</div>
+      <div class="bbus"><div>${busP(k.have,38,oL)}<div class="bcap">dieser Bus</div></div><div>${busP(plus?0:10,38,oR)}<div class="bcap">nächster Bus</div></div></div>
+      <div class="bln"><span style="color:${WRED}">${plus?'freie Plätze:':'aus diesem Bus:'}</span>${wbx('r',k.a,sh,k.ex)}</div>
+      <div class="bln"><span style="color:${WBLUE}">${plus?'in den nächsten Bus:':'aus dem nächsten Bus:'}</span>${wbx('b',k.b,sh,k.ex)}</div>
       <div class="bln beq">${k.s} ${k.op} ${k.n} = ${wbx('',k.r,sh,k.ex)}</div></div></div>`; }).join('')}</div>`;
 }
 const ICONS={
