@@ -27,7 +27,7 @@ In beiden Apps gibt es in den Einstellungen „Link kopieren“. Ein solcher Lin
   Beispiel: `schuettelbox/?zahl=7&ansicht=haus&null=0`
 - **Zahlenstrahl** (`zahlenstrahl/?…`): `spiel` (zeigen, welche, nachbarn, schaetzen), `zr` (10, 20, 100 = Länge), `anfang` (Zahl oder zufall), `beschriftung` (alle, fuenfer, zehner, ende), `vorlesen` (aus, aufgaben, alles).
   Beispiel: `zahlenstrahl/?spiel=zeigen&zr=10&anfang=10`
-- **Zehnerbus** (`zehnerbus/?…`): `art` (plus, minus, gemischt), `ziel` (20, 50, 100), `wuerfel` (10), `vorlesen` (aus, aufgaben, alles). Beispiel: `zehnerbus/?art=plus&ziel=20`
+- **Zehnerbus** (`zehnerbus/?…`): `art` (plus, minus, gemischt), `ziel` (20, 50, 100), `wuerfel` (10, 2, 3), `einfach` (auto, fragen = auch ohne Zehnerübergang rechnen), `fahrten` (10, 20, endlos – nur bei gemischt), `vorlesen` (aus, aufgaben, alles). Beispiel: `zehnerbus/?art=gemischt&ziel=50&fahrten=10&einfach=fragen`
 
 ## Arbeitsblätter (Schüttelbox)
 
