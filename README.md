@@ -9,6 +9,7 @@ Gedacht für iPad, Handy und Digiboard (iPad gespiegelt).
 | `blitzrechnen/` | Blitzrechnen | Zehner-/Zwanzigerfeld kurz zeigen, Würfel, Vorlesefunktion |
 | `schuettelbox/` | Schüttelbox und Zahlenhaus | Zahlzerlegung mit Schüttelbox, Wendeplättchen oder Würfeln, Zahlenhaus, Partnermodus |
 | `zahlenstrahl/` | Zahlenstrahl | Zahl zeigen, Welche Zahl?, Nachbarzahlen, Schätzen; Länge 10/20/100, Anfang frei oder zufällig, Beschriftung einstellbar, Lupe ab 100 |
+| `zehnerbus/` | Zehnerbus | Zehnerübergang: Einsteigen (plus), Aussteigen (minus), gemischt; zwei Teilschritt-Fragen; Busbahnhof mit vollen Bussen; Ziel 20/50/100 |
 
 Startseite: `index.html` im Hauptordner – dort wählt man die App. Jede App lässt sich auch direkt über `index.html` im jeweiligen Ordner öffnen.
 
@@ -26,6 +27,7 @@ In beiden Apps gibt es in den Einstellungen „Link kopieren“. Ein solcher Lin
   Beispiel: `schuettelbox/?zahl=7&ansicht=haus&null=0`
 - **Zahlenstrahl** (`zahlenstrahl/?…`): `spiel` (zeigen, welche, nachbarn, schaetzen), `zr` (10, 20, 100 = Länge), `anfang` (Zahl oder zufall), `beschriftung` (alle, fuenfer, zehner, ende), `vorlesen` (aus, aufgaben, alles).
   Beispiel: `zahlenstrahl/?spiel=zeigen&zr=10&anfang=10`
+- **Zehnerbus** (`zehnerbus/?…`): `art` (plus, minus, gemischt), `ziel` (20, 50, 100), `wuerfel` (10), `vorlesen` (aus, aufgaben, alles). Beispiel: `zehnerbus/?art=plus&ziel=20`
 
 ## Arbeitsblätter (Schüttelbox)
 

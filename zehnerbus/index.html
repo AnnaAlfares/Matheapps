@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zehnerbus</title>
+<meta name="description" content="Zehnerübergang mit dem Zehnerbus: Fahrgäste steigen ein und aus – gemeinsam bis 20, 50 oder 100. Für Digiboard, Tablet und Handy.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zehnerbus">
+<meta name="theme-color" content="#FFF6E5">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* Schrift Andika (SIL Open Font License, siehe fonts/OFL.txt) – lokal, ohne Google-Server */
+@font-face{font-family:'Andika';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/andika-400.woff2) format('woff2')}
+@font-face{font-family:'Andika';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/andika-700.woff2) format('woff2')}
+:root{
+  color-scheme:light;
+  --bg:#FFF6E5; --paper:#FFFFFF; --ink:#2A2118; --muted:#6E6052; --line:#E5D6BE;
+  --bus:#F2B33D; --bus-edge:#A86E0E; --win:#EAF2FB; --seat:#FFFFFF;
+  --pax:#8A7A6A; --red:#D6453B; --blue:#2F6FDB; --ok:#24875A; --hint:#C2410C; --onink:#FFFFFF;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{color-scheme:dark;--bg:#1B1610;--paper:#26201A;--ink:#F3EBDF;--muted:#BBAE9F;--line:#3F352B;
+    --bus:#E0A22E;--bus-edge:#8C5A08;--win:#26354A;--seat:#1E2A3A;--pax:#B9A794;--red:#F0837A;--blue:#77A3F2;--ok:#4CC086;--hint:#FB923C;--onink:#1B1610}
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Andika',"Trebuchet MS",system-ui,-apple-system,sans-serif;font-size:18px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* Kopfzeile (wie Zahlenstrahl) */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));max-width:1200px;margin:0 auto}
+h1{font-size:1.2rem;margin:0;font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.tool{min-height:46px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--paper);display:inline-flex;align-items:center;gap:6px}
+a.tool{color:inherit;text-decoration:none}
+.home svg{width:22px;height:22px}
+.home{min-width:46px;justify-content:center;padding:0}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;border:2px solid var(--line);background:var(--paper)}
+.seg button{min-height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
+.settings{position:relative}
+.settings summary{list-style:none}
+.settings summary::-webkit-details-marker{display:none}
+.panel{position:absolute;right:0;top:calc(100% + 8px);width:min(400px,calc(100vw - 24px));max-height:78vh;overflow-y:auto;background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:6px 16px 16px;z-index:60;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.panel h2{font-size:1rem;margin:16px 0 6px}
+.hint{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+.linknote{background:#FFF1C9;color:#2A2118;border-radius:10px;padding:8px 12px;margin:12px 0 0;font-size:.9rem}
+.linknote a{color:inherit}
+.linkout{display:block;width:100%;margin-top:8px;font:inherit;font-size:.8rem;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.done{margin-top:18px;width:100%;justify-content:center;font-weight:700}
+@media (max-width:780px){.panel{position:fixed;left:12px;right:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:auto;max-height:70vh;max-height:70dvh}}
+
+/* Bühne */
+main{max-width:1100px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-right,0px)) 24px max(14px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+.station{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:8px 12px;min-height:58px}
+.station .lab{font-size:.95rem;color:var(--muted)}
+.station .park{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
+.station .total{font-weight:700;font-size:1.15rem;white-space:nowrap}
+.mini{width:44px;height:26px}
+.goal{width:100%;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.goal i{display:block;height:100%;background:var(--ok);border-radius:4px;transition:width .4s}
+.road{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.busbox{display:flex;flex-direction:column;align-items:center;gap:2px}
+.busbox .cap{font-size:.95rem;color:var(--muted)}
+.busbox svg{width:100%;max-width:440px;height:auto;display:block}
+.busbox.next svg{opacity:.55}
+.busbox.next.on svg{opacity:1}
+@media (max-width:600px){.road{gap:6px}}
+.play{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:12px}
+@media (max-width:700px){.play{grid-template-columns:1fr}}
+.dice{display:flex;flex-direction:column;align-items:center;gap:8px}
+.die{width:96px;height:96px;border-radius:18px;border:4px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.die b{font-size:2.4rem;line-height:1}
+.die .dots{display:grid;grid-template-columns:repeat(5,9px);gap:3px}
+.die .dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--muted)}
+.die .dots i.on{background:var(--ink);border-color:var(--ink)}
+.die.rolling{animation:roll .12s linear infinite}
+.dice6{display:flex;flex-direction:column;align-items:center;gap:8px}
+.d6row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.d6{width:72px;height:72px;border-radius:14px;border:3px solid var(--ink);background:var(--paper);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;padding:8px}
+.d6 i{border-radius:50%;align-self:center;justify-self:center;width:100%;height:100%;max-width:13px;max-height:13px}
+.d6 i.on{background:var(--ink)}
+.d6.rolling{animation:roll .12s linear infinite}
+.d6sum{font-size:1.5rem;font-weight:700;line-height:1.1}
+@keyframes roll{50%{transform:rotate(10deg) translateY(-4px)}}
+.big{min-height:62px;padding:0 30px;font-size:1.3rem;font-weight:700;border-radius:32px;border:0;background:var(--ink);color:var(--onink);box-shadow:0 5px 0 var(--line)}
+.big:disabled{opacity:.4}
+.big.go{background:var(--ok)}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.ask{display:flex;flex-direction:column;gap:10px;min-width:0}
+.q{display:flex;align-items:center;gap:10px}
+.q p{margin:0;font-size:clamp(1.2rem,2.6vw,1.7rem);font-weight:700;line-height:1.25;flex:1}
+.say{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--bg);flex:none;font-size:1.2rem}
+.ans{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cell{min-width:84px;height:64px;border-radius:12px;border:3px solid var(--muted);background:var(--paper);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;padding:0 10px}
+.cell.act{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue)}
+.keypad{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;max-width:520px}
+.keypad button{min-height:54px;font-size:1.5rem;border-radius:12px;border:2px solid var(--line);background:var(--paper)}
+@media (max-width:520px){.keypad{grid-template-columns:repeat(4,1fr)}}
+.msg{min-height:54px;display:flex;align-items:center;background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:8px 14px;font-size:1.1rem}
+.msg.good{border-color:var(--ok)}
+.msg.hint{border-color:var(--hint)}
+.eq{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:center;font-size:clamp(1.2rem,2.6vw,1.7rem);font-weight:700;min-height:2.2em}
+.eq .r{color:var(--red)}
+.eq .b{color:var(--blue)}
+.eq .step{font-weight:400;color:var(--muted)}
+.nope{animation:nope .4s}
+@keyframes nope{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.pop{animation:pop .35s both}
+@keyframes pop{from{transform:scale(0);opacity:0}to{transform:none;opacity:1}}
+.blink{animation:blink .5s 4 alternate}
+.split{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:270px}
+.split .lab{font-size:.85rem;color:var(--muted)}
+.split .dots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px}
+.split .grp{display:flex;gap:3px}
+.split i{width:12px;height:12px;border-radius:50%;background:var(--pax)}
+.split i.r{background:var(--red)}
+.split i.b{background:var(--blue)}
+.split i.blink{animation:blinkd .5s 6 alternate}
+@keyframes blinkd{to{opacity:.2}}
+@keyframes blink{to{fill:#FFE08A}}
+@media (prefers-reduced-motion:reduce){.pop,.blink,.split i.blink,.nope,.die.rolling,.d6.rolling{animation:none}}
+.legal{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 20px}
+.legal a{color:var(--muted);display:inline-block;padding:12px 6px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="tool home" href="../" aria-label="Zur Startseite: alle Matheapps" title="Alle Apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></a>
+  <h1>Zehnerbus</h1>
+  <div class="tools">
+    <div class="seg" id="goalSeg" role="group" aria-label="Ziel"></div>
+    <details class="settings" id="settings">
+      <summary class="tool">⚙︎ Einstellungen</summary>
+      <div class="panel" id="panel"></div>
+    </details>
+  </div>
+</header>
+
+<main>
+  <div class="station" aria-label="Busbahnhof">
+    <span class="lab">Busbahnhof:</span><div class="park" id="park"></div><span class="total" id="total"></span>
+    <div class="goal" aria-hidden="true"><i id="goalBar"></i></div>
+  </div>
+  <div class="road">
+    <div class="busbox" id="curBox"><span class="cap" id="curCap">Dieser Bus</span><svg id="busCur" role="img" aria-label="Bus"></svg></div>
+    <div class="busbox next" id="nextBox"><span class="cap" id="nextCap">Nächster Bus</span><svg id="busNext" role="img" aria-label="Nächster Bus"></svg></div>
+  </div>
+  <div class="play">
+    <div class="dice"><div class="die" id="die" aria-live="polite"><b id="dieN">?</b><div class="dots" id="dieDots" aria-hidden="true"></div></div><div class="dice6" id="dice6" aria-live="polite" hidden></div><div class="split" id="split" hidden></div><button class="big go" id="rollBtn" type="button">Würfeln</button></div>
+    <div class="ask">
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="q"><p id="qText" aria-live="polite"></p><button class="say" id="sayBtn" type="button" aria-label="Vorlesen">🔊</button></div>
+      <div class="ans" id="ans" hidden><div class="cell act" id="cell"></div><button class="big" id="okBtn" type="button">Prüfen</button></div>
+      <div class="keypad" id="keypad" hidden></div>
+    </div>
+  </div>
+  <div class="eq" id="eq" aria-live="polite"></div>
+</main>
+<footer class="legal"><a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html">Datenschutz</a></footer>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const KEY='zehnerbus-v1';
+/* art: plus (einsteigen), minus (aussteigen), mix; goal: 20/50/100; dice: Würfel-Art ('10' = ein Würfel bis 10, '2'/'3' = zwei/drei normale Würfel, Summe) */
+const DEF={art:'plus',goal:20,dice:'10',speak:'tasks'};
+let S={...DEF};
+try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='object') S={...DEF,...v}; }catch(e){}
+
+/* ---------- Einstellungen per Link (nur für diese Sitzung) ---------- */
+const LP=[['art','art',[['plus','plus'],['minus','minus'],['gemischt','mix']]],
+  ['ziel','goal',[['20',20],['50',50],['100',100]]],
+  ['wuerfel','dice',[['10','10'],['2','2'],['3','3']]],
+  ['vorlesen','speak',[['aus','off'],['aufgaben','tasks'],['alles','all']]]];
+const LINK=(()=>{
+  let q; try{ q=new URLSearchParams(location.search); }catch(e){ return false; }
+  if(!LP.some(([p])=>q.has(p))) return false;
+  S={...DEF};
+  LP.forEach(([p,k,o])=>{ if(!q.has(p)) return; const m=o.find(x=>x[0]===String(q.get(p)).trim().toLowerCase()); if(m) S[k]=m[1]; });
+  return true;
+})();
+function save(){ if(LINK) return; try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+const linkURL=()=>location.origin+location.pathname+'?'+LP.map(([p,k,o])=>p+'='+(o.find(x=>x[1]===S[k])||o[0])[0]).join('&');
+
+/* ---------- Vorlesen (nach docs/vorlesen-baustein.js). Nie die Lösung vorlesen. ---------- */
+const synth=window.speechSynthesis||null; let voice=null, lastSaid='', woke=false;
+function pickVoice(){ if(!synth) return; const de=synth.getVoices().filter(v=>/^de/i.test(v.lang)); voice=de.find(v=>/de-DE/i.test(v.lang)&&v.localService)||de.find(v=>/de-DE/i.test(v.lang))||de[0]||null; }
+if(synth){ pickVoice(); synth.onvoiceschanged=pickVoice; }
+document.addEventListener('pointerdown',()=>{ if(woke) return; woke=true; try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); const s=ac.createBufferSource(); s.buffer=ac.createBuffer(1,1,22050); s.connect(ac.destination); s.start(0); }catch(e){} },{capture:true});
+function say(t,force,add){
+  if(t) lastSaid=t;
+  if(!synth||!t) return;
+  if(!force&&S.speak==='off') return;
+  try{ if(!add) synth.cancel(); const u=new SpeechSynthesisUtterance(String(t).replace(/−/g,' minus ').replace(/\+/g,' plus ').replace(/=/g,' gleich ').replace(/\s+/g,' ')); u.lang='de-DE'; u.rate=.9; if(voice) u.voice=voice; synth.speak(u); }catch(e){}
+}
+
+/* ---------- Zustand ----------
+   total = Fahrgäste insgesamt. Busse sind Zehner: volle Busse = Math.floor(total/10), im aktuellen Bus total%10.
+   Ein Zug: Würfel n, Richtung dir (+1 einsteigen, −1 aussteigen).
+   step: 'roll' (würfeln) | 'q1' | 'q2' (Teilschritt-Fragen) | 'busy' (Animation) */
+let total=0, step='roll', turn=null, tries=0, typed='', busy=false, lastDice=[];
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const nd=()=>S.dice==='2'?2:S.dice==='3'?3:0;
+const full=()=>Math.floor(total/10), inBus=()=>total%10;
+function startTotal(){ return S.art==='minus'?S.goal:S.art==='mix'?Math.floor(S.goal/20)*10+3:0; }
+function reset(){ hideSplit(); total=startTotal(); lastD=S.art==='minus'?-1:1; step='roll'; turn=null; typed=''; tries=0; $('#eq').innerHTML=''; setMsg(S.art==='minus'?`Der Bus ist voll besetzt. Würfle: Wie viele steigen aus?`:'Würfle: Wie viele steigen ein?',''); renderAll(); setQ(''); }
+
+/* Würfel: liefert die Anzahl für diesen Zug; bei 2/3 Würfeln merkt lastDice die Einzelwürfel */
+function throwDice(dir){
+  const room=dir>0?S.goal-total:total, c0=nd();
+  if(!c0){ lastDice=[]; return 1+Math.floor(Math.random()*Math.min(10,room)); }
+  const d6=()=>1+Math.floor(Math.random()*6);
+  for(let c=c0;c>=1;c--){
+    for(let i=0;i<50;i++){ const a=Array.from({length:c},d6), sum=a.reduce((x,y)=>x+y,0); if(sum<=room){ lastDice=a; return sum; } }
+  }
+  lastDice=[Math.min(6,room)]; return lastDice[0];
+}
+
+/* ---------- Zeichnen ---------- */
+function el(n,a,txt){ const e=document.createElementNS(NS,n); for(const k in a) e.setAttribute(k,a[k]); if(txt!=null) e.textContent=txt; return e; }
+const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+/* Bus mit 10 Plätzen in zwei Fünferreihen (wie ein Zehnerfeld). seats: Array mit 10 Einträgen: null | 'p' (sitzt schon) | 'r' (steigt jetzt ein, erster Teil) | 'b' (zweiter Teil) | 'out' (steigt aus) */
+function drawBus(svg,seats,opts={}){
+  svg.innerHTML=''; svg.setAttribute('viewBox','0 0 440 230');
+  const g=el('g',{});
+  g.appendChild(el('rect',{x:10,y:20,width:410,height:170,rx:26,fill:opts.ghost?'none':css('--bus'),stroke:css('--bus-edge'),'stroke-width':5,'stroke-dasharray':opts.ghost?'14 10':''}));
+  if(!opts.ghost){ g.appendChild(el('rect',{x:370,y:40,width:40,height:70,rx:8,fill:css('--win'),stroke:css('--bus-edge'),'stroke-width':3})); }
+  [110,340].forEach(x=>{ g.appendChild(el('circle',{cx:x,cy:194,r:24,fill:css('--ink')})); g.appendChild(el('circle',{cx:x,cy:194,r:9,fill:css('--muted')})); });
+  for(let i=0;i<10;i++){
+    const r=i<5?0:1, c=i%5, x=28+c*66, y=36+r*72;
+    const seat=el('rect',{x,y,width:58,height:62,rx:10,fill:css('--seat'),stroke:css('--bus-edge'),'stroke-width':3,class:((opts.blinkFree&&!seats[i])||(opts.blinkTaken&&seats[i]))?'blink':''});
+    g.appendChild(seat);
+    const s=seats[i];
+    if(s&&s!=='out'){ const col=s==='r'?css('--red'):s==='b'?css('--blue'):css('--pax');
+      const p=el('g',{class:opts.pop&&opts.pop.includes(i)?'pop':''}); if(opts.pop&&opts.pop.includes(i)) p.style.animationDelay=(opts.pop.indexOf(i)*.12)+'s'; p.style.transformOrigin=`${x+29}px ${y+31}px`;
+      p.appendChild(el('circle',{cx:x+29,cy:y+24,r:13,fill:col}));
+      p.appendChild(el('path',{d:`M${x+11} ${y+58} q18 -26 36 0 z`,fill:col}));
+      g.appendChild(p); }
+    if(s==='out'){ g.appendChild(el('path',{d:`M${x+12} ${y+14} l34 34 M${x+46} ${y+14} l-34 34`,stroke:css('--red'),'stroke-width':5,'stroke-linecap':'round'})); }
+  }
+  svg.appendChild(g);
+}
+function miniBus(){ const s=el('svg',{viewBox:'0 0 44 26',class:'mini','aria-hidden':'true'}); s.appendChild(el('rect',{x:1,y:2,width:42,height:18,rx:4,fill:css('--bus'),stroke:css('--bus-edge'),'stroke-width':1.5})); s.appendChild(el('circle',{cx:11,cy:21,r:4,fill:css('--ink')})); s.appendChild(el('circle',{cx:33,cy:21,r:4,fill:css('--ink')})); return s; }
+const seatsOf=(n,mark)=>Array.from({length:10},(_,i)=>i<n?(mark&&mark[i])||'p':null);
+/* Ansicht außerhalb eines Zuges: aktueller Bus und volle Busse im Busbahnhof.
+   Ist total ein Zehner, hängt es von der letzten Richtung ab: nach dem Einsteigen wartet ein leerer
+   Bus, nach dem Aussteigen ist der letzte volle Bus der aktuelle. */
+let lastD=1;
+function view(){ const m=total%10; if(m) return {cb:m,parked:Math.floor(total/10)}; if(lastD<0&&total>0) return {cb:10,parked:total/10-1}; return {cb:0,parked:total/10}; }
+/* left/right: Sitzplätze (Array mit .opts) für die Busse während eines Zuges; ohne Angabe: Ansicht */
+function renderAll(left,right,parkedOverride){
+  const v=view(), pk=$('#park'); pk.innerHTML='';
+  const parked=parkedOverride!=null?parkedOverride:v.parked;
+  for(let i=0;i<parked;i++) pk.appendChild(miniBus());
+  $('#total').textContent=`${total} Fahrgäste`;
+  $('#goalBar').style.width=Math.min(100,total/S.goal*100)+'%';
+  drawBus($('#busCur'),left||seatsOf(v.cb),(left&&left.opts)||{});
+  drawBus($('#busNext'),right||seatsOf(0),right?(right.opts||{}):{ghost:true});
+  $('#nextBox').classList.toggle('on',!!right);
+  $('#nextCap').textContent=turn&&turn.dir<0?'Bus davor':'Nächster Bus';
+}
+function setQ(t){ $('#qText').textContent=t; }
+function setMsg(t,cls){ const m=$('#msg'); m.textContent=t; m.className='msg'+(cls?' '+cls:''); }
+function feedback(t,cls,add){ setMsg(t,cls); say(t,false,add); }
+function renderDice6(n,rolling){
+  const box=$('#dice6'); box.innerHTML='';
+  const arr=rolling?Array.from({length:nd()},()=>1+Math.floor(Math.random()*6)):n==null?Array(nd()).fill(0):lastDice;
+  const row=document.createElement('div'); row.className='d6row'; row.setAttribute('aria-hidden','true');
+  arr.forEach(v=>{ const d=document.createElement('div'); d.className='d6'+(rolling?' rolling':''); const on=PIPS[v]||[];
+    for(let i=0;i<9;i++){ const x=document.createElement('i'); if(on.includes(i)) x.className='on'; d.appendChild(x); } row.appendChild(d); });
+  const sm=document.createElement('div'); sm.className='d6sum'; sm.textContent=(rolling||n==null)?'= ?':'= '+n;
+  box.append(row,sm);
+}
+function renderDie(n,rolling){
+  const multi=nd()>0; $('#die').hidden=multi; $('#dice6').hidden=!multi;
+  if(multi){ renderDice6(n,rolling); return; }
+  $('#dieN').textContent=n==null?'?':n; const d=$('#dieDots'); d.innerHTML='';
+  for(let i=0;i<10;i++){ const x=document.createElement('i'); if(n!=null&&i<n) x.className='on'; d.appendChild(x); }
+  $('#die').classList.toggle('rolling',!!rolling);
+}
+
+/* ---------- Ablauf ---------- */
+function roll(){
+  if(busy||step!=='roll') return;
+  const dir=S.art==='plus'?1:S.art==='minus'?-1:(total<=0?1:total>=S.goal?-1:(Math.random()<.5?1:-1));
+  if((dir>0&&total>=S.goal)||(dir<0&&total<=0)) return finish();
+  busy=true; let k=0; $('#eq').innerHTML=''; hideSplit(); try{ if(synth) synth.cancel(); }catch(e){}
+  const iv=setInterval(()=>{ renderDie(1+Math.floor(Math.random()*10),true); if(++k>=9){ clearInterval(iv); busy=false; afterRoll(dir); } },70);
+}
+function afterRoll(dir){
+  const n=throwDice(dir); renderDie(n,false);
+  if(dir<0) lastD=-1;
+  const v=view(), have=dir>0?total%10:(total%10||10), parked=dir>0?Math.floor(total/10):Math.ceil(total/10)-1;
+  turn={dir,n,have,start:total,parked,whole:false};
+  renderAll(seatsOf(have),null,parked);
+  if(dir>0){
+    const free=10-have;
+    if(n<=free){ anim(seatsOf(have),have,n,'r',()=>done(`${n} ${n===1?'steigt':'steigen'} ein. ${n===free?'Der Bus ist voll!':'Jetzt sitzen '+(have+n)+' im Bus.'}`)); return; }
+    ask('q1',have===0?`Der Bus ist leer. Es steigen ${n} ein. Wie viele passen in den Bus?`:`Im Bus sitzen ${have}. Es steigen ${n} ein. Wie viele passen noch in den Bus?`);
+  } else {
+    if(n<=have){ out(seatsOf(have),have,n,()=>done(`${n} ${n===1?'steigt':'steigen'} aus. ${n===have?'Der Bus ist leer und fährt weg.':'Jetzt sitzen noch '+(have-n)+' im Bus.'}`)); return; }
+    ask('q1',`Im Bus sitzen ${have}. Es steigen ${n} aus. Wie viele steigen aus diesem Bus aus?`);
+  }
+}
+/* Einsteigen in den linken (side 'L') oder rechten Bus: k Fahrgäste ab Platz from, Farbe col */
+function anim(base,from,k,col,then,side){
+  busy=true; const seats=base.slice(); for(let i=from;i<from+k;i++) seats[i]=col; seats.opts={pop:range(from,from+k-1)};
+  if(side==='R') renderAll(turn.left,seats,turn.parked); else { turn.left=seats; renderAll(seats,null,turn.parked); }
+  setTimeout(()=>{ busy=false; then(); },k*120+450);
+}
+/* Aussteigen: die letzten k Plätze werden durchgestrichen */
+function out(base,have,k,then,side){
+  busy=true; const seats=base.slice(); for(let i=have-k;i<have;i++) seats[i]='out';
+  if(side==='R') renderAll(turn.left,seats,turn.parked); else { turn.left=seats; renderAll(seats,null,turn.parked); }
+  setTimeout(()=>{ busy=false; then(); },700);
+}
+const range=(a,b)=>{ const r=[]; for(let v=a;v<=b;v++) r.push(v); return r; };
+function ask(s,t){ step=s; tries=0; typed=''; $('#rollBtn').disabled=true; setQ(t); say(t,false,true); $('#ans').hidden=false; $('#keypad').hidden=false; renderCell(); setMsg('',''); }
+function renderCell(){ $('#cell').textContent=typed; }
+function check(){
+  if(step!=='q1'&&step!=='q2') return;
+  if(typed===''){ feedback('Tippe zuerst eine Zahl ein.','hint'); return; }
+  const v=+typed, t=turn, plus=t.dir>0;
+  const want=step==='q1'?(plus?10-t.have:t.have):t.n-t.k1-(t.whole?10:0);
+  if(v===want) return step==='q1'?q1ok(want):q2ok(want);
+  tries++; typed=''; renderCell(); const a=$('#ans'); a.classList.remove('nope'); void a.offsetWidth; a.classList.add('nope');
+  if(tries===1){
+    if(step==='q1') feedback(plus?'Noch nicht. Zähl die freien Plätze im Bus.':'Noch nicht. Zähl, wie viele im Bus sitzen.','hint');
+    if(step==='q1'&&plus){ const seats=seatsOf(t.have); seats.opts={blinkFree:true}; renderAll(seats,null,t.parked); }
+    if(step==='q1'&&!plus){ const seats=seatsOf(t.have); seats.opts={blinkTaken:true}; renderAll(seats,null,t.parked); }
+    if(step==='q2'){ const g=t.whole?'Rot und Grau sind schon':'Rot: Die sind schon', w=plus?(t.whole?'eingestiegen':'im vollen Bus'):'ausgestiegen';
+      feedback(`Noch nicht. ${g} ${w}. Wie viele Blaue bleiben übrig?`,'hint'); showSplit(t); }
+    return;
+  }
+  feedback(`Das sind ${want}.`,'hint'); setTimeout(()=>step==='q1'?q1ok(want):q2ok(want),900);
+}
+/* Hilfe bei Frage 2: Würfel aufgeteilt (rot = erster Teil, grau = ganzer Bus, blau blinkend = Rest) */
+function showSplit(t){
+  const box=$('#split'); box.innerHTML=''; const lab=document.createElement('span'); lab.className='lab'; lab.textContent='Würfel aufgeteilt';
+  const dots=document.createElement('div'); dots.className='dots'; dots.setAttribute('role','img'); dots.setAttribute('aria-label','Würfel aufgeteilt');
+  let grp=null;
+  for(let i=0;i<t.n;i++){ if(i%5===0){ grp=document.createElement('span'); grp.className='grp'; dots.appendChild(grp); }
+    const d=document.createElement('i'); d.className=i<t.k1?'r':(t.whole&&i<t.k1+10)?'':'b blink'; grp.appendChild(d); }
+  box.append(lab,dots); box.hidden=false;
+}
+function hideSplit(){ const b=$('#split'); b.hidden=true; b.innerHTML=''; }
+function hideAsk(){ $('#ans').hidden=true; $('#keypad').hidden=true; step='busy'; }
+function q1ok(k){
+  const t=turn; t.k1=k; t.whole=t.n-k>10; hideAsk();
+  if(t.dir>0) anim(seatsOf(t.have),t.have,k,'r',()=>{ feedback(`Richtig! ${k} ${k===1?'passt':'passen'} noch rein. Der Bus ist voll.`,'good'); setTimeout(()=>{ renderAll(t.left,seatsOf(0),t.parked);
+    if(t.whole) wholeBus(); else ask('q2','Wie viele steigen in den nächsten Bus?'); },700); });
+  else out(seatsOf(t.have),t.have,k,()=>{ feedback(`Richtig! ${k} ${k===1?'steigt':'steigen'} aus. Dieser Bus ist jetzt leer.`,'good'); setTimeout(()=>{ renderAll(t.left,seatsOf(10),t.parked);
+    if(t.whole) wholeBus(); else ask('q2','Wie viele müssen aus dem Bus davor aussteigen?'); },700); });
+}
+/* Zwischenschritt ohne Frage (nur bei 2/3 Würfeln): ein ganzer Bus mit 10 steigt ein bzw. aus */
+function wholeBus(){
+  const t=turn;
+  if(t.dir>0){
+    feedback('10 steigen in einen ganzen Bus.','good');
+    anim(seatsOf(0),0,10,'b',()=>setTimeout(()=>{ t.parked++; t.left=seatsOf(10,Array(10).fill('b')); renderAll(t.left,seatsOf(0),t.parked); ask('q2','Wie viele steigen dann in den nächsten Bus?'); },900),'R');
+  } else {
+    feedback('Aus einem ganzen Bus steigen alle 10 aus.','good');
+    out(seatsOf(10),10,10,()=>setTimeout(()=>{ t.parked--; renderAll(t.left,seatsOf(10),t.parked); ask('q2','Wie viele müssen dann aus dem Bus davor aussteigen?'); },900),'R');
+  }
+}
+function q2ok(k){
+  const t=turn; hideAsk();
+  if(t.dir>0) anim(seatsOf(0),0,k,'b',()=>done(`Richtig! ${k} ${k===1?'steigt':'steigen'} in den nächsten Bus. Der volle Bus fährt in den Busbahnhof.`,true),'R');
+  else out(seatsOf(10),10,k,()=>done(`Richtig! ${k} ${k===1?'steigt':'steigen'} aus dem Bus davor aus.`,true),'R');
+}
+/* Zug fertig: Gesamtzahl ändern, Rechenweg zeigen (erster Teil rot, zweiter blau) */
+function done(text,crossed){
+  const t=turn, op=t.dir>0?'+':'−';
+  total=t.start+t.dir*t.n; lastD=t.dir;
+  let h=`<span>${t.start} ${op} ${t.n} = ${total}</span>`;
+  if(crossed){ const a=t.k1, b=t.n-t.k1-(t.whole?10:0), ten=t.start+t.dir*a, ten2=ten+(t.whole?t.dir*10:0);
+    h+=`<span class="step">${t.start} ${op} <span class="r">${a}</span> = ${ten}, &nbsp;${t.whole?`${ten} ${op} 10 = ${ten2}, &nbsp;`:''}${ten2} ${op} <span class="b">${b}</span> = ${total}</span>`; }
+  $('#eq').innerHTML=h; step='roll'; turn=null; $('#rollBtn').disabled=false; hideSplit(); renderAll(); feedback(text,'good'); setQ('');
+  if(S.speak==='all') say(Array.from($('#eq').children).map(c=>c.textContent.replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim()).join('. '),false,true);
+  if((S.art==='plus'&&total>=S.goal)||(S.art==='minus'&&total<=0)){ step='end'; setTimeout(finish,900); }
+}
+function finish(){
+  const t=S.art==='minus'?'Alle sind ausgestiegen! Gemeinsam geschafft.':`Geschafft! ${S.goal} Fahrgäste – alle Busse sind voll.`;
+  setQ(t); say(t,false,true); setMsg('Tippe auf „Neu starten“ für eine neue Fahrt.','good'); $('#rollBtn').textContent='Neu starten'; step='end';
+}
+
+/* Ziffernfeld */
+const kp=$('#keypad');
+['1','2','3','4','5','6','7','8','9','0','del'].forEach(k=>{ const b=document.createElement('button'); b.type='button'; b.textContent=k==='del'?'⌫':k; if(k==='del') b.setAttribute('aria-label','Löschen'); b.onclick=()=>key(k); kp.appendChild(b); });
+function key(k){ if(step!=='q1'&&step!=='q2') return; if(k==='del') typed=typed.slice(0,-1); else if(typed.length<2) typed=typed==='0'?k:typed+k; renderCell(); }
+$('#okBtn').onclick=check;
+$('#rollBtn').onclick=()=>{ if(step==='end'){ if($('#rollBtn').textContent!=='Neu starten') return; /* erst „Geschafft“ zeigen */ $('#rollBtn').textContent='Würfeln'; reset(); return; } roll(); };
+$('#sayBtn').onclick=()=>say(lastSaid||$('#qText').textContent,true);
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||$('#settings').open) return;
+  if(/^[0-9]$/.test(e.key)){ key(e.key); return; }
+  if(e.key==='Backspace'){ key('del'); return; }
+  if(e.key==='Enter'){ e.preventDefault(); if(step==='q1'||step==='q2') check(); else $('#rollBtn').click(); }
+});
+
+/* ---------- Kopf und Einstellungen ---------- */
+function renderGoal(){ const s=$('#goalSeg'); s.innerHTML=''; [20,50,100].forEach(z=>{ const b=document.createElement('button'); b.type='button'; b.textContent='bis '+z; b.setAttribute('aria-pressed',S.goal===z); b.onclick=()=>set('goal',z); s.appendChild(b); }); }
+function set(k,v){ S[k]=v; save(); renderGoal(); renderPanel(); $('#rollBtn').textContent='Würfeln'; if(k==='dice'){ lastDice=[]; renderDie(null); } reset(); }
+function h2(p,t){ const h=document.createElement('h2'); h.textContent=t; p.appendChild(h); }
+function hint(p,t){ const e=document.createElement('p'); e.className='hint'; e.textContent=t; p.appendChild(e); }
+function seg(p,label,k,opts){ h2(p,label); const s=document.createElement('div'); s.className='seg'; s.setAttribute('role','group'); s.setAttribute('aria-label',label);
+  opts.forEach(([v,t])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.setAttribute('aria-pressed',S[k]===v); b.onclick=()=>set(k,v); s.appendChild(b); }); p.appendChild(s); }
+function renderPanel(){
+  const p=$('#panel'); p.innerHTML='';
+  if(LINK){ const n=document.createElement('p'); n.className='linknote'; n.innerHTML='Diese Einstellungen kommen aus einem Link und werden nicht gespeichert. <a href="./">Eigene Einstellungen öffnen</a>'; p.appendChild(n); }
+  seg(p,'Rechenart','art',[['plus','Einsteigen (plus)'],['minus','Aussteigen (minus)'],['mix','Gemischt']]);
+  hint(p,'Einsteigen: gemeinsam bis zum Ziel. Aussteigen: vom Ziel bis alle ausgestiegen sind. Über den Zehner gibt es zwei Fragen – erster Teil rot, zweiter Teil blau.');
+  seg(p,'Ziel','goal',[[20,'bis 20'],[50,'bis 50'],[100,'bis 100']]);
+  seg(p,'Würfel','dice',[['10','1 Würfel bis 10'],['2','2 Würfel'],['3','3 Würfel']]);
+  hint(p,'2 oder 3 Würfel: Es können mehr als 10 einsteigen – dann füllt sich auch ein ganzer Bus.');
+  seg(p,'Vorlesen','speak',[['off','Aus'],['tasks','Aufgaben'],['all','Aufgaben und Rückmeldung']]);
+  h2(p,'Link für diese Einstellung');
+  const r=document.createElement('div'); r.className='row';
+  const out=document.createElement('input'); out.className='linkout'; out.readOnly=true; out.hidden=true; out.setAttribute('aria-label','Link');
+  const cb=document.createElement('button'); cb.type='button'; cb.className='tool'; cb.textContent='Link kopieren';
+  cb.onclick=async()=>{ const u=linkURL(); out.value=u; out.hidden=false; let ok=false; try{ await navigator.clipboard.writeText(u); ok=true; }catch(e){} if(!ok){ try{ out.focus(); out.select(); ok=document.execCommand('copy'); }catch(e){} } cb.textContent=ok?'✓ Kopiert':'Link unten kopieren'; setTimeout(()=>cb.textContent='Link kopieren',2500); };
+  r.appendChild(cb);
+  if(navigator.share){ const sb=document.createElement('button'); sb.type='button'; sb.className='tool'; sb.textContent='Teilen'; sb.onclick=()=>{ try{ navigator.share({title:'Zehnerbus',url:linkURL()}).catch(()=>{}); }catch(e){} }; r.appendChild(sb); }
+  p.append(r,out);
+  hint(p,'Mit dem Link öffnet sich der Zehnerbus genau so. Auf dem Gerät wird dabei nichts gespeichert.');
+  const d=document.createElement('button'); d.type='button'; d.className='tool done'; d.textContent='Fertig'; d.onclick=()=>{ $('#settings').open=false; }; p.appendChild(d);
+}
+document.addEventListener('pointerdown',e=>{ const d=$('#settings'); if(d.open&&e.target.isConnected&&!d.contains(e.target)) d.open=false; });
+
+renderGoal(); renderPanel(); renderDie(null); reset();
+})();
+</script>
+</body>
+</html>
