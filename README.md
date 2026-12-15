@@ -27,7 +27,7 @@ In beiden Apps gibt es in den Einstellungen „Link kopieren“. Ein solcher Lin
   Beispiel: `schuettelbox/?zahl=7&ansicht=haus&null=0`
 - **Zahlenstrahl** (`zahlenstrahl/?…`): `spiel` (zeigen, welche, nachbarn, schaetzen), `zr` (10, 20, 100 = Länge), `anfang` (Zahl oder zufall), `beschriftung` (alle, fuenfer, zehner, ende), `vorlesen` (aus, aufgaben, alles).
   Beispiel: `zahlenstrahl/?spiel=zeigen&zr=10&anfang=10`
-- **Zehnerbus** (`zehnerbus/?…`): `art` (plus, minus, gemischt), `ziel` (20, 50, 100), `wuerfel` (10, 2, 3), `einfach` (auto, fragen = auch ohne Zehnerübergang rechnen), `fahrten` (10, 20, endlos – nur bei gemischt), `vorlesen` (aus, aufgaben, alles). Beispiel: `zehnerbus/?art=gemischt&ziel=50&fahrten=10&einfach=fragen`
+- **Zehnerbus** (`zehnerbus/?…`): `art` (plus, minus, gemischt), `ziel` (20, 50, 100), `wuerfel` (10, 2, 3), `einfach` (auto, fragen = auch ohne Zehnerübergang rechnen), `fahrten` (10, 20, endlos – nur bei gemischt), `start` (auto, kinder = Kinder tippen die Anfangszahl ein), `vorlesen` (aus, aufgaben, alles). Beispiel: `zehnerbus/?art=gemischt&ziel=50&fahrten=10&einfach=fragen`
 
 ## Arbeitsblätter (Schüttelbox)
 
@@ -48,3 +48,5 @@ In den Einstellungen des Zahlenstrahls: „🖨 Arbeitsblätter öffnen“. Sech
 ## Arbeitsblätter (Zehnerbus)
 
 In den Einstellungen des Zehnerbusses: „🖨 Arbeitsblätter öffnen“. Drei Blätter, immer mit Zehnerübergang: **Einsteigen** und **Aussteigen** (Bus mit 10 Plätzen, erster Teil rot schraffiert, zweiter Teil blau, dazu die Plus- bzw. Minusaufgabe) und **Rechenweg** (z. B. 26 + 7 = 33 über 30). Zahlenraum bis 20/50/100. Gleiches Gerüst wie Schüttelbox und Zahlenstrahl: Beispiel ★, Lösung, Übungsheft, Broschüre, kompakte Lösungen, Merken und Heft-Link (`zehnerbus/?heft=1~Blattarten~Zahlenraum~Optionen~Seiten~Code`, Blattarten e a r).
+
+Stufen bei Einsteigen/Aussteigen: **1** Zahl der Fahrgäste steht da · **2** Kinder zählen die Fahrgäste selbst (volle Busse im Busbahnhof als kleine Busse mit 10) · **3** zusätzlich die Ein-/Aussteigenden nur als Punktebild, Aufgabe „☐ + ☐ = ☐“. Heft-Code mit Stufe als 7. Feld (alte Codes → Stufe 1).

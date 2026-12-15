@@ -209,6 +209,19 @@ main{max-width:1100px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-rig
 .sheet .bt .bnote u{font-size:5.4mm}
 .sheet .bt .wbx{height:9.5mm;min-width:12mm;font-size:5.4mm}
 .sheet .bt{gap:1.2mm}
+.sheet .bt.l1 .bnote{font-size:3.8mm;white-space:nowrap}
+.sheet .bt.l1 .bnote u{font-size:4.8mm}
+.sheet .task:has(.bt.l3){padding-top:9mm}
+.sheet .bt.l3 .bnote{display:flex;align-items:center;gap:1.5mm}
+.sheet .bln2{display:flex;justify-content:center;gap:3mm}
+.sheet .bln2 .bln{font-size:3.2mm;gap:1.5mm}
+.sheet .bln2 .wbx{min-width:11mm!important}
+.sheet .zf{display:grid;grid-template-columns:repeat(5,2.7mm);gap:.7mm;padding:.8mm;border:.35mm solid #374151;border-radius:.8mm;background:#fff}
+.sheet .zf i{width:2.7mm;height:2.7mm;border-radius:50%;border:.3mm solid #9ca3af;box-sizing:border-box}
+.sheet .zf i.on{background:#1f2937;border-color:#1f2937}
+.sheet .pk{display:flex;align-items:center;justify-content:center;gap:2mm}
+.sheet .pkl{font-size:3mm;font-weight:700;color:#4b5563;width:17.5mm;line-height:1.1;white-space:nowrap}
+.sheet .pkb{display:flex;flex-wrap:wrap;gap:.6mm 1mm;width:54mm}
 .sheet .task:has(.bt){padding-top:7mm}
 .sheet .bcap{font-size:3.2mm;color:#4b5563;text-align:center;font-weight:700}
 .sheet .bnote{font-size:4.6mm;font-weight:700;line-height:1.25}
@@ -272,7 +285,7 @@ const $=s=>document.querySelector(s);
 const NS='http://www.w3.org/2000/svg';
 const KEY='zehnerbus-v1';
 /* art: plus (einsteigen), minus (aussteigen), mix; goal: 20/50/100; dice: Würfel-Art ('10' = ein Würfel bis 10, '2'/'3' = zwei/drei normale Würfel, Summe) */
-const DEF={art:'plus',goal:20,dice:'10',speak:'tasks',small:'auto',rounds:10};
+const DEF={art:'plus',goal:20,dice:'10',speak:'tasks',small:'auto',start:'auto',rounds:10};
 let S={...DEF};
 try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='object') S={...DEF,...v}; }catch(e){}
 
@@ -281,6 +294,7 @@ const LP=[['art','art',[['plus','plus'],['minus','minus'],['gemischt','mix']]],
   ['ziel','goal',[['20',20],['50',50],['100',100]]],
   ['wuerfel','dice',[['10','10'],['2','2'],['3','3']]],
   ['einfach','small',[['auto','auto'],['fragen','ask']]],
+  ['start','start',[['auto','auto'],['kinder','kids']]],
   ['fahrten','rounds',[['10',10],['20',20],['endlos',0]]],
   ['vorlesen','speak',[['aus','off'],['aufgaben','tasks'],['alles','all']]]];
 const LINK=(()=>{
@@ -314,7 +328,9 @@ const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const nd=()=>S.dice==='2'?2:S.dice==='3'?3:0;
 const full=()=>Math.floor(total/10), inBus=()=>total%10;
 function startTotal(){ return S.art==='minus'?S.goal:S.art==='mix'?Math.floor(S.goal/20)*10+3:0; }
-function reset(){ fahrt=0; hideSplit(); total=startTotal(); lastD=S.art==='minus'?-1:1; step='roll'; turn=null; typed=''; tries=0; $('#eq').innerHTML=''; setMsg(S.art==='minus'?`Der Bus ist voll besetzt. Würfle: Wie viele steigen aus?`:'Würfle: Wie viele steigen ein?',''); renderAll(); setQ(''); }
+function reset(){ $('#ans').hidden=true; $('#keypad').hidden=true; $('#rollBtn').disabled=false; fahrt=0; hideSplit(); total=startTotal(); lastD=S.art==='minus'?-1:1; step='roll'; turn=null; typed=''; tries=0; $('#eq').innerHTML=''; setMsg(S.art==='minus'?`Der Bus ist voll besetzt. Würfle: Wie viele steigen aus?`:'Würfle: Wie viele steigen ein?',''); renderAll(); setQ('');
+  if(S.start==='kids'){ total=0; renderAll(); const r=startRange(); ask('q_start',`Wie viele Fahrgäste sind am Anfang da? Tippe eine Zahl von ${r[0]} bis ${r[1]}.`); } }
+function startRange(){ return S.art==='minus'?[1,S.goal]:S.art==='mix'?[0,S.goal]:[0,S.goal-1]; }
 
 /* Würfel: liefert die Anzahl für diesen Zug; bei 2/3 Würfeln merkt lastDice die Einzelwürfel */
 function throwDice(dir){
@@ -434,8 +450,14 @@ const range=(a,b)=>{ const r=[]; for(let v=a;v<=b;v++) r.push(v); return r; };
 function ask(s,t){ step=s; tries=0; typed=''; $('#rollBtn').disabled=true; setQ(t); say(t,false,true); $('#ans').hidden=false; $('#keypad').hidden=false; renderCell(); setMsg('',''); }
 function renderCell(){ $('#cell').textContent=typed; }
 function check(){
-  if(step!=='q0'&&step!=='q1'&&step!=='q2') return;
+  if(step!=='q0'&&step!=='q1'&&step!=='q2'&&step!=='q_start') return;
   if(typed===''){ feedback('Tippe zuerst eine Zahl ein.','hint'); return; }
+  if(step==='q_start'){
+    const r=startRange(), v=+typed;
+    if(v<r[0]||v>r[1]){ typed=''; renderCell(); feedback(`Bitte eine Zahl von ${r[0]} bis ${r[1]}.`,'hint'); return; }
+    total=v; lastD=S.art==='minus'?-1:1; hideAsk(); step='roll'; setQ(''); renderAll(); $('#rollBtn').disabled=false;
+    feedback(`Im Bus und im Busbahnhof ${v===1?'ist':'sind'} jetzt ${v} ${v===1?'Fahrgast':'Fahrgäste'}. Würfle!`,'good'); return;
+  }
   if(step==='q0'){
     const t=turn, plus=t.dir>0, want=plus?t.have+t.n:t.have-t.n;
     if(+typed===want){ hideAsk(); t.go('Richtig! '); return; }
@@ -510,7 +532,7 @@ function finish(){
 /* Ziffernfeld */
 const kp=$('#keypad');
 ['1','2','3','4','5','6','7','8','9','0','del'].forEach(k=>{ const b=document.createElement('button'); b.type='button'; b.textContent=k==='del'?'⌫':k; if(k==='del') b.setAttribute('aria-label','Löschen'); b.onclick=()=>key(k); kp.appendChild(b); });
-function key(k){ if(step!=='q0'&&step!=='q1'&&step!=='q2') return; if(k==='del') typed=typed.slice(0,-1); else if(typed.length<2) typed=typed==='0'?k:typed+k; renderCell(); }
+function key(k){ if(step!=='q0'&&step!=='q1'&&step!=='q2'&&step!=='q_start') return; if(k==='del') typed=typed.slice(0,-1); else if(typed.length<(step==='q_start'?3:2)) typed=typed==='0'?k:typed+k; renderCell(); }
 $('#okBtn').onclick=check;
 $('#rollBtn').onclick=()=>{ if(step==='end'){ if($('#rollBtn').textContent!=='Neu starten') return; /* erst „Geschafft“ zeigen */ $('#rollBtn').textContent='Würfeln'; reset(); return; } roll(); };
 $('#sayBtn').onclick=()=>say(lastSaid||$('#qText').textContent,true);
@@ -518,7 +540,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||$('#settings').open||!$('#sheets').hidden) return;
   if(/^[0-9]$/.test(e.key)){ key(e.key); return; }
   if(e.key==='Backspace'){ key('del'); return; }
-  if(e.key==='Enter'){ e.preventDefault(); if(step==='q0'||step==='q1'||step==='q2') check(); else $('#rollBtn').click(); }
+  if(e.key==='Enter'){ e.preventDefault(); if(step==='q0'||step==='q1'||step==='q2'||step==='q_start') check(); else $('#rollBtn').click(); }
 });
 
 /* ---------- Kopf und Einstellungen ---------- */
@@ -537,6 +559,8 @@ function renderPanel(){
   seg(p,'Ziel','goal',[[20,'bis 20'],[50,'bis 50'],[100,'bis 100']]);
   seg(p,'Ohne Zehnerübergang','small',[['auto','Automatisch'],['ask','Kinder rechnen']]);
   hint(p,'Kinder rechnen: Auch wenn es nicht über den Zehner geht, fragt die App: Wie viele sitzen dann im Bus?');
+  seg(p,'Start','start',[['auto','Automatisch'],['kids','Kinder legen fest']]);
+  hint(p,'Kinder legen fest: Vor der ersten Fahrt tippen die Kinder ein, wie viele Fahrgäste schon da sind.');
   seg(p,'Würfel','dice',[['10','1 Würfel bis 10'],['2','2 Würfel'],['3','3 Würfel']]);
   hint(p,'2 oder 3 Würfel: Es können mehr als 10 einsteigen – dann füllt sich auch ein ganzer Bus.');
   seg(p,'Vorlesen','speak',[['off','Aus'],['tasks','Aufgaben'],['all','Aufgaben und Rückmeldung']]);
@@ -565,7 +589,7 @@ const WSH={
   aussteigen:{grp:'bus',title:'Aussteigen',icon:'bus',text:'Im Bus sitzen einige. Es steigen mehr aus. Wie viele steigen aus diesem Bus aus? Wie viele dann aus dem nächsten Bus? Schreib auch die Minusaufgabe.'},
   rechenweg:{grp:'rechnen',title:'Rechenweg',icon:'calc',text:'Rechne über den Zehner. Erst bis zum Zehner (rot), dann den Rest (blau). Dann schreib das Ergebnis.'}
 };
-const WS={type:'einsteigen',types:['einsteigen'],goal:20,sol:true,heft:false,booklet:false,pages:5,seed:1,compact:true};
+const WS={type:'einsteigen',types:['einsteigen'],goal:20,sol:true,heft:false,booklet:false,pages:5,seed:1,compact:true,level:1};
 let wsRand=Math.random; const wrnd=k=>Math.floor(wsRand()*k);
 const seeded=a=>()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
 const newSeed=()=>1+Math.floor(Math.random()*2147483000);
@@ -605,19 +629,30 @@ function busP(have,w,o){
     if(hit&&o.x) g+=`<path d="M${x+6} ${y+6} L${x+52} ${y+56} M${x+52} ${y+6} L${x+6} ${y+56}" stroke="#111827" stroke-width="8" stroke-linecap="round"/>`; }
   return `<svg viewBox="0 0 440 230" style="width:${w}mm;height:${h}mm;display:block;flex:none" aria-hidden="true">${g}</svg>`;
 }
+function miniP(w){ return `<svg viewBox="0 0 440 230" style="width:${w}mm;height:${(w*230/440).toFixed(2)}mm;display:block;flex:none" aria-hidden="true"><rect x="10" y="20" width="410" height="170" rx="26" fill="#f3f4f6" stroke="#374151" stroke-width="9"/><rect x="370" y="40" width="40" height="70" rx="8" fill="#fff" stroke="#374151" stroke-width="5"/><text x="190" y="140" text-anchor="middle" font-size="120" font-weight="700" fill="#1f2937" font-family="Andika,sans-serif">10</text><circle cx="110" cy="194" r="24" fill="#374151"/><circle cx="340" cy="194" r="24" fill="#374151"/></svg>`; }
+const zfeld=n=>`<span class="zf" role="img" aria-label="Zehnerfeld">${Array.from({length:10},(_,i)=>`<i${i<n?' class="on"':''}></i>`).join('')}</span>`;
+const WSTXT={
+  2:{einsteigen:'Zähl, wie viele Fahrgäste schon da sind: Jeder volle Bus im Busbahnhof hat 10. Es steigen noch welche ein. Wie viele Plätze sind noch frei? Wie viele kommen in den nächsten Bus? Schreib die Plusaufgabe.',
+     aussteigen:'Zähl, wie viele Fahrgäste schon da sind: Jeder volle Bus im Busbahnhof hat 10. Es steigen mehr aus. Wie viele steigen aus diesem Bus aus? Wie viele dann aus dem nächsten Bus? Schreib die Minusaufgabe.'},
+  3:{einsteigen:'Zähl die Fahrgäste. Zähl auch die Punkte: So viele steigen ein. Wie viele Plätze sind noch frei? Wie viele kommen in den nächsten Bus? Schreib die ganze Plusaufgabe.',
+     aussteigen:'Zähl die Fahrgäste. Zähl auch die Punkte: So viele steigen aus. Wie viele steigen aus diesem Bus aus? Wie viele dann aus dem nächsten Bus? Schreib die ganze Minusaufgabe.'}};
+const wsText=t=>(t!=='rechenweg'&&WSTXT[WS.level]&&WSTXT[WS.level][t])||WSH[t].text;
 const wbx=(cls,v,show,ex)=>`<span class="wbx${cls?' '+cls:''}${show&&!ex?' sol':''}">${show?`<i>${v}</i>`:''}</span>`;
-function wsBody(d,sol,t){
+// Volle Busse im Busbahnhof: beim Aussteigen ist der „nächste Bus“ (voll, 10) schon gezeichnet – er zählt zu den Zehnern
+const nPark=k=>Math.floor(k.s/10)-(k.op==='−'||k.dir<0||WS._t==='aussteigen'?1:0);
+function wsBody(d,sol,t){ WS._t=t;
   if(t==='rechenweg') return `<div class="sgrid" style="grid-template-columns:1fr 1fr;gap:11mm 4mm">${d.map((k,i)=>{ const sh=k.ex||sol, m=k.s-k.s%10+(k.op==='+'?10:0);
     return `<div class="task${k.ex?' ex':''}"><span class="tno">${k.ex?'★':i+1}</span><div class="rw"><div class="rw1">${k.s} ${k.op} ${k.n} = ${wbx('',k.r,sh,k.ex)}</div>
       <div class="rw2">${k.s} ${k.op} ${wbx('r',k.a,sh,k.ex)} = ${m}, ${m} ${k.op} ${wbx('b',k.b,sh,k.ex)} = ${wbx('',k.r,sh,k.ex)}</div></div></div>`; }).join('')}</div>`;
-  const plus=t==='einsteigen';
-  return `<div class="sgrid" style="grid-template-columns:1fr 1fr;gap:6mm 4mm">${d.map((k,i)=>{ const sh=k.ex||sol;
+  const plus=t==='einsteigen', L=WS.level;
+  return `<div class="sgrid" style="grid-template-columns:1fr 1fr;gap:${L>1?4:6}mm 4mm">${d.map((k,i)=>{ const sh=k.ex||sol;
     const oL=k.ex?(plus?{from:k.have,cnt:k.a,col:WRED}:{from:0,cnt:k.a,col:WRED,x:1}):null, oR=k.ex?{from:0,cnt:k.b,col:WBLUE,x:!plus}:null;
-    return `<div class="task${k.ex?' ex':''}"><span class="tno">${k.ex?'★':i+1}</span><div class="bt"><div class="bnote">${plus?`Es steigen <u>${k.n}</u> ein.`:`Es steigen <u>${k.n}</u> aus.`}</div>
-      <div class="bbus"><div>${busP(k.have,38,oL)}<div class="bcap">dieser Bus</div></div><div>${busP(plus?0:10,38,oR)}<div class="bcap">nächster Bus</div></div></div>
-      <div class="bln"><span style="color:${WRED}">${plus?'freie Plätze:':'aus diesem Bus:'}</span>${wbx('r',k.a,sh,k.ex)}</div>
-      <div class="bln"><span style="color:${WBLUE}">${plus?'in den nächsten Bus:':'aus dem nächsten Bus:'}</span>${wbx('b',k.b,sh,k.ex)}</div>
-      <div class="bln beq">${k.s} ${k.op} ${k.n} = ${wbx('',k.r,sh,k.ex)}</div></div></div>`; }).join('')}</div>`;
+    return `<div class="task${k.ex?' ex':''}"><span class="tno">${k.ex?'★':i+1}</span><div class="bt l${L}"><div class="bnote">${L===1?`Im Bus ${k.s===1?'sitzt':'sitzen'} <u>${k.s}</u>. `:''}${L===3?`Es steigen ${zfeld(k.n)} ${plus?'ein':'aus'}.`:`Es steigen <u>${k.n}</u> ${plus?'ein':'aus'}.`}</div>
+      ${L>1&&nPark(k)>0?`<div class="pk"><span class="pkl">Busbahnhof</span><div class="pkb">${Array.from({length:nPark(k)},()=>miniP(10)).join('')}</div></div>`:''}
+      <div class="bbus"><div>${busP(k.have,L>1?34:38,oL)}<div class="bcap">dieser Bus</div></div><div>${busP(plus?0:10,L>1?34:38,oR)}<div class="bcap">nächster Bus</div></div></div>
+      ${L>1?'<div class="bln2">':''}<div class="bln"><span style="color:${WRED}">${plus?'freie Plätze:':'aus diesem Bus:'}</span>${wbx('r',k.a,sh,k.ex)}</div>
+      <div class="bln"><span style="color:${WBLUE}">${plus?'in den nächsten Bus:':'aus dem nächsten Bus:'}</span>${wbx('b',k.b,sh,k.ex)}</div>${L>1?'</div>':''}
+      <div class="bln beq">${L===1?k.s:wbx('',k.s,sh,k.ex)} ${k.op} ${L===3?wbx('',k.n,sh,k.ex):k.n} = ${wbx('',k.r,sh,k.ex)}</div></div></div>`; }).join('')}</div>`;
 }
 const ICONS={
   bus:`<svg class="sico" viewBox="0 0 40 40"><rect x="3" y="9" width="34" height="20" rx="5" fill="none" stroke="#1f2937" stroke-width="2.4"/><rect x="28" y="12" width="6" height="8" rx="1.5" fill="none" stroke="#1f2937" stroke-width="1.8"/><path d="M7 14h5v6H7zM14 14h5v6h-5z" fill="none" stroke="#1f2937" stroke-width="1.6"/><circle cx="12" cy="31" r="3.4" fill="#1f2937"/><circle cx="28" cy="31" r="3.4" fill="#1f2937"/></svg>`,
@@ -630,7 +665,7 @@ function wsPage(pg,sol,seite){
   return `<div class="sheet">
     <div class="nd"><span>Name: <span class="ln" style="width:62mm"></span></span><span>Datum: <span class="ln" style="width:32mm"></span></span></div>
     <div class="sh">${ICONS[b.icon]}<div><div class="ssub">Zehnerbus · ${lbl()}</div><div class="stit">${b.title}${sol?' <em>– Lösung</em>':''}${seite?` <em style="font-size:5mm">Seite ${seite}</em>`:''}</div></div></div>
-    <div class="stext">${b.text}</div>
+    <div class="stext">${wsText(pg.type)}</div>
     <div class="sbody">${wsBody(pg.d,sol,pg.type)}</div>
     <div class="sfoot"><span>Zehnerbus · ${seite?'Übungsheft':'Arbeitsblatt'}</span><span>★ = Beispiel</span></div>
   </div>`;
@@ -694,6 +729,8 @@ function wsRender(){
     <div class="srow"><span class="slab">Rechnen</span>${grp('rechnen')}</div>
     ${WS.heft?'<p class="sinfo">Übungsheft: mehrere Blätter antippen – die Seiten wechseln sich ab.</p>':''}
     <div class="srow"><span class="slab">Zahlenraum</span>${[20,50,100].map(n=>btn(WS.goal===n,'bis '+n,'goal:'+n,'style="min-width:70px;justify-content:center"')).join('')}</div>
+    ${WS.types.some(t=>t!=='rechenweg')&&(WS.heft||WS.type!=='rechenweg')?`<div class="srow"><span class="slab">Stufe</span>${[[1,'1 · schon gezählt'],[2,'2 · Fahrgäste zählen'],[3,'3 · alles selbst erfassen']].map(([n,t])=>btn(WS.level===n,t,'lvl:'+n)).join('')}</div>
+    <p class="sinfo">${['','Stufe 1: Die Zahl der Fahrgäste steht schon da.','Stufe 2: Die Kinder zählen die Fahrgäste selbst (volle Busse im Busbahnhof = je 10).','Stufe 3: Zusätzlich zeigt ein Punktebild, wie viele ein- oder aussteigen – keine Ziffer.'][WS.level]} Gilt für Einsteigen und Aussteigen.</p>`:''}
     <div class="srow"><span class="slab">Optionen</span><label><input type="checkbox" data-act="sol" ${WS.sol?'checked':''}> Lösungsblatt</label><button type="button" class="tool" data-act="new">🔀 Neue Zahlen</button></div>
     <div class="srow"><span class="slab">Übungsheft</span>
       <label><input type="checkbox" data-act="heft" ${WS.heft?'checked':''}> Mini-Übungsheft mit Deckblatt</label>
@@ -719,7 +756,7 @@ function wsFit(){ const sp=$('#spages'); if(!sp) return; const w=sp.clientWidth-
 const ART2WS={plus:'einsteigen',minus:'aussteigen',mix:'rechenweg'};
 function openSheets(st){
   if(st&&st.types) Object.assign(WS,st);
-  else { WS.goal=S.goal; WS.seed=newSeed(); WS.type=ART2WS[S.art]||'einsteigen'; WS.types=[WS.type]; }
+  else { WS.level=1; WS.goal=S.goal; WS.seed=newSeed(); WS.type=ART2WS[S.art]||'einsteigen'; WS.types=[WS.type]; }
   wsUI={mode:null,msg:'',link:''};
   $('#settings').open=false; $('#sheets').hidden=false; document.body.style.overflow='hidden';
   wsNew(); wsRender();
@@ -727,15 +764,16 @@ function openSheets(st){
 const TCODE={einsteigen:'e',aussteigen:'a',rechenweg:'r'};
 function heftCode(){
   const ts=WS.heft?WS.types:[WS.type];
-  return ['1',ts.map(t=>TCODE[t]).join(''),WS.goal,(WS.sol?'l':'')+(WS.heft?'h':'')+(WS.heft&&WS.booklet?'b':''),WS.pages,WS.seed.toString(36)].join('~');
+  return ['1',ts.map(t=>TCODE[t]).join(''),WS.goal,(WS.sol?'l':'')+(WS.heft?'h':'')+(WS.heft&&WS.booklet?'b':''),WS.pages,WS.seed.toString(36),WS.level].join('~');
 }
 function heftFrom(code){
   try{
-    const [v,ts,gl,fl,pg,sd]=String(code).split('~'); if(v!=='1') return null;
+    const [v,ts,gl,fl,pg,sd,lv]=String(code).split('~'); if(v!=='1') return null;
+    const level=lv===undefined?1:+lv; if(![1,2,3].includes(level)) return null;
     const types=[...ts].map(c=>Object.keys(TCODE).find(k=>TCODE[k]===c)).filter(Boolean);
     const goal=+gl, seed=parseInt(sd,36), pages=+pg;
     if(!types.length||![20,50,100].includes(goal)||!(seed>0)||![3,5,7,9,11,15].includes(pages)||!/^l?h?b?$/.test(fl)) return null;
-    return {type:types[0],types,goal,sol:fl.includes('l'),heft:fl.includes('h'),booklet:fl.includes('b'),pages,seed};
+    return {type:types[0],types,goal,sol:fl.includes('l'),heft:fl.includes('h'),booklet:fl.includes('b'),pages,seed,level};
   }catch(e){ return null; }
 }
 const heftURL=code=>location.origin+location.pathname+'?heft='+code;
@@ -790,6 +828,7 @@ $('#sbar').addEventListener('click',e=>{
     else { WS.type=v; WS.types=[v]; }
   }
   else if(a==='goal'){ WS.goal=+v; }
+  else if(a==='lvl'){ WS.level=[1,2,3].includes(+v)?+v:1; }
   else if(a==='new') WS.seed=newSeed();
   else return;
   wsNew(); wsRender();
