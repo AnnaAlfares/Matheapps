@@ -8,6 +8,7 @@ Gedacht für iPad, Handy und Digiboard (iPad gespiegelt).
 |---|---|---|
 | `blitzrechnen/` | Blitzrechnen | Zehner-/Zwanzigerfeld kurz zeigen, Würfel, Vorlesefunktion |
 | `schuettelbox/` | Schüttelbox und Zahlenhaus | Zahlzerlegung mit Schüttelbox, Wendeplättchen oder Würfeln, Zahlenhaus, Partnermodus |
+| `zahlenstrahl/` | Zahlenstrahl | Zahl zeigen, Welche Zahl?, Nachbarzahlen, Schätzen; Länge 10/20/100, Anfang frei oder zufällig, Beschriftung einstellbar, Lupe ab 100 |
 
 Startseite: `index.html` im Hauptordner – dort wählt man die App. Jede App lässt sich auch direkt über `index.html` im jeweiligen Ordner öffnen.
 
@@ -23,6 +24,8 @@ In beiden Apps gibt es in den Einstellungen „Link kopieren“. Ein solcher Lin
   Beispiel: `blitzrechnen/?spiel=blitz&feld=20&blitz=2&fragen=wieviele`
 - **Schüttelbox** (`schuettelbox/?…`): `zahl` (oder `n`), `zr` (10, 20, 100), `ansicht` (beide, box, haus), `null` (1 = mit 0, 0 = ohne 0), `material` (oder `mat`: box, plaettchen, wuerfel), `kammern` (offen, links, rechts, beide, zufall), `eintragen` (auto, kinder), `plus` (knopf, immer, aus), `wuerfel` (dach, kammer), `kugeln` (echt, gleich), an/aus mit 1/0: `boxzahl`, `ordnen`, `leer`, `muster`, `anzahl`, `linien`, `ton`, `vorlesen`, `partner`, `kinder` (Kinder-Ansicht; beenden über „🔒 Lehrkraft“ mit Rechenfrage).
   Beispiel: `schuettelbox/?zahl=7&ansicht=haus&null=0`
+- **Zahlenstrahl** (`zahlenstrahl/?…`): `spiel` (zeigen, welche, nachbarn, schaetzen), `zr` (10, 20, 100 = Länge), `anfang` (Zahl oder zufall), `beschriftung` (alle, fuenfer, zehner, ende), `vorlesen` (aus, aufgaben, alles).
+  Beispiel: `zahlenstrahl/?spiel=zeigen&zr=10&anfang=10`
 
 ## Arbeitsblätter (Schüttelbox)
 

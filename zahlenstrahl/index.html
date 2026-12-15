@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zahlenstrahl</title>
+<meta name="description" content="Zahlenstrahl für die Grundschule: Zahlen zeigen, Zahlen ablesen, Nachbarzahlen und Schätzen – bis 10, 20 oder 100. Für Digiboard, Tablet und Handy.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zahlenstrahl">
+<meta name="theme-color" content="#EEF5EF">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* Schrift Andika (SIL Open Font License, siehe fonts/OFL.txt) – lokal, ohne Google-Server */
+@font-face{font-family:'Andika';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/andika-400.woff2) format('woff2')}
+@font-face{font-family:'Andika';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/andika-700.woff2) format('woff2')}
+:root{
+  color-scheme:light;
+  --bg:#EEF5EF; --paper:#FFFFFF; --ink:#1E2B22; --muted:#5A6B5F; --line:#C9D9CD;
+  --accent:#2F8A50; --band:#E1EEE4; --band2:#F4F9F5;
+  --mark:#F2B33D; --mark-edge:#9C6A0C; --ok:#24875A; --hint:#C2410C; --hop:#2F6FDB; --onink:#FFFFFF;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{color-scheme:dark;--bg:#121A15;--paper:#1C2620;--ink:#E8F2EA;--muted:#A3B5A8;--line:#33443A;
+    --accent:#5CC283;--band:#22322A;--band2:#1A241E;--mark:#F2B33D;--mark-edge:#C99A3A;--ok:#4CC086;--hint:#FB923C;--hop:#7FA8F5;--onink:#121A15}
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Andika',"Trebuchet MS",system-ui,-apple-system,sans-serif;font-size:18px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+
+/* Kopfzeile */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));max-width:1200px;margin:0 auto}
+h1{font-size:1.2rem;margin:0;font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.tool{min-height:46px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--paper);display:inline-flex;align-items:center;gap:6px}
+a.tool{color:inherit;text-decoration:none}
+.home svg{width:22px;height:22px}
+.home{min-width:46px;justify-content:center;padding:0}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;border:2px solid var(--line);background:var(--paper)}
+.seg button{min-height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
+
+/* Einstellungen */
+.settings{position:relative}
+.settings summary{list-style:none}
+.settings summary::-webkit-details-marker{display:none}
+.panel{position:absolute;right:0;top:calc(100% + 8px);width:min(400px,calc(100vw - 24px));max-height:78vh;overflow-y:auto;background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:6px 16px 16px;z-index:60;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.panel h2{font-size:1rem;margin:16px 0 6px}
+.hint{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+.linknote{background:#FFF1C9;color:#1E2B22;border-radius:10px;padding:8px 12px;margin:12px 0 0;font-size:.9rem}
+.linknote a{color:inherit}
+.linkout{display:block;width:100%;margin-top:8px;font:inherit;font-size:.8rem;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.done{margin-top:18px;width:100%;justify-content:center;font-weight:700}
+@media (max-width:780px){.panel{position:fixed;left:12px;right:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:auto;max-height:70vh;max-height:70dvh}}
+
+/* Bühne */
+main{max-width:1200px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-right,0px)) 24px max(14px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center;gap:14px}
+.task{display:flex;align-items:center;gap:12px;width:100%;max-width:900px;background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:10px 14px;min-height:72px}
+.task p{margin:0;font-size:clamp(1.4rem,3.4vw,2.2rem);font-weight:700;line-height:1.2;flex:1}
+.say{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--bg);flex:none;font-size:1.2rem}
+.strahl{width:100%;background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:6px 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.strahl svg{display:block;width:100%;height:auto;cursor:pointer}
+.lupe{width:100%;max-width:900px;background:var(--paper);border:2px dashed var(--line);border-radius:16px;padding:2px 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.lupe svg{display:block;width:100%;height:auto;cursor:pointer}
+.lupelab{font-size:.85rem;color:var(--muted);margin:-8px 0 0;align-self:flex-start;max-width:900px}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
+.nudge{width:64px;height:58px;border-radius:14px;border:2px solid var(--line);background:var(--paper);font-size:1.6rem}
+.big{min-height:62px;padding:0 34px;font-size:1.35rem;font-weight:700;border-radius:32px;border:0;background:var(--ink);color:var(--onink);box-shadow:0 5px 0 var(--line)}
+.big:disabled{opacity:.4}
+.big.next{background:var(--accent)}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.answer{display:flex;align-items:center;gap:10px;font-size:2rem;font-weight:700}
+.cell{min-width:84px;height:64px;border-radius:12px;border:3px solid var(--muted);background:var(--paper);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;padding:0 10px}
+.cell.act{border-color:var(--mark);box-shadow:0 0 0 3px var(--mark)}
+.cell.bad{border-color:var(--hint)}
+.cell.good{border-color:var(--ok);color:var(--ok)}
+.given{min-width:64px;text-align:center}
+.keypad{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:100%;max-width:520px}
+.keypad button{min-height:56px;font-size:1.5rem;border-radius:12px;border:2px solid var(--line);background:var(--paper)}
+.keypad .del{grid-column:span 1}
+@media (max-width:520px){.keypad{grid-template-columns:repeat(4,1fr)}}
+.msg{width:100%;max-width:900px;min-height:58px;display:flex;align-items:center;gap:10px;background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:8px 14px;font-size:1.15rem}
+.msg.good{border-color:var(--ok)}
+.msg.hint{border-color:var(--hint)}
+.nope{animation:nope .4s}
+@keyframes nope{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.hopa{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw .35s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.hopa{animation:none;stroke-dashoffset:0}.nope{animation:none}}
+.legal{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 20px}
+.legal a{color:var(--muted);display:inline-block;padding:12px 6px}
+@media (max-width:600px){.top h1{font-size:1.05rem}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="tool home" href="../" aria-label="Zur Startseite: alle Matheapps" title="Alle Apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></a>
+  <h1>Zahlenstrahl</h1>
+  <div class="tools">
+    <div class="seg" id="zrSeg" role="group" aria-label="Zahlenraum"></div>
+    <details class="settings" id="settings">
+      <summary class="tool">⚙︎ Einstellungen</summary>
+      <div class="panel" id="panel"></div>
+    </details>
+  </div>
+</header>
+
+<main>
+  <div class="task"><p id="taskText" aria-live="polite"></p><button class="say" id="sayBtn" type="button" aria-label="Vorlesen">🔊</button></div>
+  <div class="strahl" id="strahl"><svg id="svg" role="img" aria-label="Zahlenstrahl"></svg></div>
+  <p class="lupelab" id="lupeLab" hidden>Lupe – hier kannst du genau tippen:</p>
+  <div class="lupe" id="lupe" hidden><svg id="svgL" role="img" aria-label="Lupe: vergrößerter Ausschnitt"></svg></div>
+  <div class="answer" id="answer" hidden></div>
+  <div class="ctrl" id="ctrl"></div>
+  <div class="keypad" id="keypad" hidden></div>
+  <div class="msg" id="msg" aria-live="polite"></div>
+</main>
+<footer class="legal"><a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html">Datenschutz</a></footer>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const KEY='zahlenstrahl-v1';
+const DEF={mode:'zeigen',zr:10,labels:'alle',speak:'tasks',start:0,rnd:false}; // zr = Länge des Strahls, start = erste Zahl, rnd = Anfang zufällig
+const MODES=[['zeigen','Zahl zeigen'],['welche','Welche Zahl?'],['nachbarn','Nachbarzahlen'],['schaetzen','Schätzen']];
+const LABELS=[['alle','Alle Zahlen'],['fuenfer','Fünfer und Zehner'],['zehner','Nur Zehner'],['ende','Nur Anfang und Ende']];
+const okLabels=zr=>zr===100?['zehner','ende']:zr===10?['alle','fuenfer','ende']:['alle','fuenfer','zehner','ende'];
+let S={...DEF};
+try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='object') S={...DEF,...v}; }catch(e){}
+
+/* ---------- Einstellungen per Link (nur für diese Sitzung, wird nicht gespeichert) ---------- */
+const LP=[['spiel','mode',[['zeigen','zeigen'],['welche','welche'],['nachbarn','nachbarn'],['schaetzen','schaetzen']]],
+  ['zr','zr',[['10',10],['20',20],['100',100]]],
+  ['beschriftung','labels',[['alle','alle'],['fuenfer','fuenfer'],['zehner','zehner'],['ende','ende']]],
+  ['vorlesen','speak',[['aus','off'],['aufgaben','tasks'],['alles','all']]]];
+// zusätzlich: anfang=Zahl oder anfang=zufall
+const LINK=(()=>{
+  let q; try{ q=new URLSearchParams(location.search); }catch(e){ return false; }
+  if(!LP.some(([p])=>q.has(p))&&!q.has('anfang')) return false;
+  S={...DEF};
+  if(q.has('anfang')){ const a=String(q.get('anfang')).toLowerCase(); if(a==='zufall') S.rnd=true; else { const n=parseInt(a,10); if(n>=0&&n<=900) S.start=n; } }
+  LP.forEach(([p,k,o])=>{ if(!q.has(p)) return; const m=o.find(x=>x[0]===String(q.get(p)).trim().toLowerCase()); if(m) S[k]=m[1]; });
+  return true;
+})();
+function save(){ if(LINK) return; try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+function fixLabels(){ if(!okLabels(S.zr).includes(S.labels)) S.labels=S.zr===100?'zehner':'alle'; }
+fixLabels();
+const linkURL=()=>location.origin+location.pathname+'?'+LP.map(([p,k,o])=>p+'='+o.find(x=>x[1]===S[k])[0]).join('&')+(S.rnd?'&anfang=zufall':S.start?'&anfang='+S.start:'');
+
+/* ---------- Vorlesen (nach docs/vorlesen-baustein.js). Nie die Lösung vorlesen. ---------- */
+const synth=window.speechSynthesis||null; let voice=null, lastSaid='', woke=false;
+function pickVoice(){ if(!synth) return; const de=synth.getVoices().filter(v=>/^de/i.test(v.lang)); voice=de.find(v=>/de-DE/i.test(v.lang)&&v.localService)||de.find(v=>/de-DE/i.test(v.lang))||de[0]||null; }
+if(synth){ pickVoice(); synth.onvoiceschanged=pickVoice; }
+document.addEventListener('pointerdown',()=>{ if(woke) return; woke=true; try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); const s=ac.createBufferSource(); s.buffer=ac.createBuffer(1,1,22050); s.connect(ac.destination); s.start(0); }catch(e){} },{capture:true});
+function say(t,force){
+  if(t) lastSaid=t;
+  if(!synth||!t) return;
+  if(!force&&S.speak==='off') return;
+  try{ synth.cancel(); const u=new SpeechSynthesisUtterance(String(t).replace(/−/g,' minus ').replace(/\s+/g,' ')); u.lang='de-DE'; u.rate=.9; if(voice) u.voice=voice; synth.speak(u); }catch(e){}
+}
+
+/* ---------- Aufgaben ---------- */
+let task=null, marker=null, tries=0, solved=false, typed={a:'',b:''}, active='a', bag=[], showHops=null, hintTick=null, lupeBase=null;
+let lo=0; const max=()=>lo+S.zr; // hi
+function fromBag(lo,hi){
+  if(!bag.length||bag.lo!==lo||bag.hi!==hi){ const a=[]; for(let v=lo;v<=hi;v++) a.push(v); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } bag=a; bag.lo=lo; bag.hi=hi; }
+  const v=bag.pop(); return v;
+}
+const isLabeled=v=>{ const L=S.mode==='schaetzen'?'ende':S.labels; return L==='alle'||(L==='fuenfer'&&v%5===0)||(L==='zehner'&&v%10===0)||v===lo||v===max(); };
+function newTask(){
+  tries=0; solved=false; typed={a:'',b:''}; active='a'; showHops=null; hintTick=null; marker=null;
+  lo=S.rnd?Math.floor(Math.random()*(Math.max(1,100-S.zr)+1)):S.start; if(S.rnd) bag=[];
+  const m=max(); let t=fromBag(lo+1,m-1);
+  // „Welche Zahl?“: nicht auf eine beschriftete Zahl zeigen (außer wenn alle beschriftet sind – dann wird das Schild versteckt)
+  if(S.mode==='welche'&&S.labels!=='alle'){ for(let k=0;k<20&&isLabeled(t);k++) t=fromBag(lo+1,m-1); }
+  task={mode:S.mode,t};
+  lupeBase=S.zr===100&&S.mode!=='zeigen'&&S.mode!=='schaetzen'?lupeAt(t):null;
+  const txt={zeigen:`Zeig die ${t}!`,schaetzen:`Wo ungefähr liegt die ${t}?`,welche:'Welche Zahl ist hier?',nachbarn:`Welche Zahlen sind die Nachbarn der ${t}?`}[S.mode];
+  $('#taskText').textContent=txt; setMsg('',''); render(); say(txt);
+}
+function setMsg(t,cls){ const m=$('#msg'); m.textContent=t; m.className='msg'+(cls?' '+cls:''); }
+function feedback(t,cls){ setMsg(t,cls); if(S.speak==='all') say(t); else lastSaid=t; }
+
+/* ---------- Zeichnen ---------- */
+function el(n,a,txt){ const e=document.createElementNS(NS,n); for(const k in a) e.setAttribute(k,a[k]); if(txt!=null) e.textContent=txt; return e; }
+const geo={};
+function drawLine(svg,from,to,opts){
+  const W=Math.max(300,svg.parentNode.clientWidth), H=opts.h, pad=Math.max(22,Math.min(40,W*.04)), step=(W-2*pad)/(to-from), y=opts.y;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML='';
+  const X=v=>pad+(v-from)*step; geo[svg.id]={from,to,pad,step,W,X};
+  const css=getComputedStyle(document.documentElement), c=k=>css.getPropertyValue(k).trim();
+  // Zehnerabschnitte leicht hinterlegt
+  for(let z=Math.floor(from/10)*10;z<to;z+=10){ const a=Math.max(from,z), b=Math.min(to,z+10); svg.appendChild(el('rect',{x:X(a),y:y-22,width:X(b)-X(a),height:44,fill:(z/10)%2?c('--band2'):c('--band'),rx:4})); }
+  svg.appendChild(el('line',{x1:X(from)-8,y1:y,x2:X(to)+14,y2:y,stroke:c('--ink'),'stroke-width':3,'stroke-linecap':'round'}));
+  svg.appendChild(el('path',{d:`M${X(to)+18} ${y} l-11 -7 v14 z`,fill:c('--ink')}));
+  const fs=opts.fs, small=step<7, cand=[];
+  for(let v=from;v<=to;v++){
+    const big=v%10===0, mid=v%5===0, len=big?18:mid?13:(small?5:9);
+    svg.appendChild(el('line',{x1:X(v),y1:y-len,x2:X(v),y2:y+len,stroke:c('--ink'),'stroke-width':big?3:mid?2.4:(small?1:1.6)}));
+    if((isLabeled(v)||opts.alsoLabel===v)&&opts.hideLabel!==v) cand.push(v);
+  }
+  // Beschriftung ohne Überlappung: markierte Zahl > Anfang/Ende > Zehner > Fünfer > Rest.
+  // Bei sehr engem Strahl (alle Zahlen, Handy) abwechselnd in zwei Zeilen.
+  const pri=v=>v===opts.alsoLabel?0:(v===from||v===to)?1:v%10===0?2:v%5===0?3:4;
+  const rows=[[],[]], wOf=v=>String(v).length*fs*.6+4;
+  cand.sort((a,b)=>pri(a)-pri(b)||a-b).forEach(v=>{
+    const r=opts.stagger&&(v-from)%2===1?1:0, x=X(v), w=wOf(v);
+    if(rows[r].some(([a,b])=>x-w/2<b&&x+w/2>a)) return;
+    rows[r].push([x-w/2,x+w/2]);
+    const big=v%10===0||v===opts.alsoLabel;
+    svg.appendChild(el('text',{x,y:y+20+fs+(r?fs+3:0),'text-anchor':'middle','font-size':fs,'font-weight':big?700:400,fill:opts.alsoLabel===v?c('--ok'):c('--ink'),'font-family':'Andika,sans-serif'},v));
+  });
+  return {X,c,y};
+}
+function hopsSVG(svg,a,b,{y,X,c},withNums){
+  const dir=b>a?1:-1, step=Math.abs(X(1)-X(0));
+  const anim=p=>{ svg.appendChild(p); try{ p.style.setProperty('--len',Math.ceil(p.getTotalLength())+2); }catch(e){} };
+  if(Math.abs(b-a)>12){ // weiter Weg: ein großer Bogen mit der Sprungweite
+    const x1=X(a),x2=X(b),h=Math.min(46,Math.abs(x2-x1)*.35+12);
+    anim(el('path',{d:`M${x1} ${y-4} Q${(x1+x2)/2} ${y-4-h*1.6} ${x2} ${y-4}`,fill:'none',stroke:c('--hop'),'stroke-width':3,'stroke-linecap':'round',class:'hopa'}));
+    svg.appendChild(el('text',{x:(x1+x2)/2,y:y-10-h*.8,'text-anchor':'middle','font-size':16,'font-weight':700,fill:c('--hop'),'font-family':'Andika,sans-serif'},(dir>0?'+':'−')+Math.abs(b-a)));
+    return;
+  }
+  withNums=withNums&&step>=14;
+  for(let v=a,k=0;v!==b;v+=dir,k++){
+    const x1=X(v),x2=X(v+dir),h=Math.min(34,Math.abs(x2-x1)*.8+8), d=`M${x1} ${y-4} Q${(x1+x2)/2} ${y-4-h*1.6} ${x2} ${y-4}`;
+    const p=el('path',{d,fill:'none',stroke:c('--hop'),'stroke-width':2.6,'stroke-linecap':'round',class:'hopa'});
+    p.style.animationDelay=(k*.22)+'s'; anim(p);
+    if(withNums) { const t=el('text',{x:x2,y:y-10-h,'text-anchor':'middle','font-size':14,'font-weight':700,fill:c('--hop'),'font-family':'Andika,sans-serif'},v+dir); t.style.opacity=0; t.style.transition='opacity .2s'; svg.appendChild(t); setTimeout(()=>t.style.opacity=1,(k*220)+250); }
+  }
+}
+function markerSVG(svg,v,{y,X,c},color){
+  const x=X(v); const g=el('g',{});
+  g.appendChild(el('line',{x1:x,y1:y-30,x2:x,y2:y+6,stroke:color||c('--mark-edge'),'stroke-width':3}));
+  g.appendChild(el('path',{d:`M${x-13} ${y-52} h26 l-13 20 z`,fill:color||c('--mark'),stroke:c('--mark-edge'),'stroke-width':2,'stroke-linejoin':'round'}));
+  svg.appendChild(g);
+}
+function arrowSVG(svg,v,{y,X,c}){
+  const x=X(v);
+  svg.appendChild(el('path',{d:`M${x} ${y-8} l-9 -16 h6 v-18 h6 v18 h6 z`,fill:c('--hint')}));
+}
+function render(){
+  const m=max(), svg=$('#svg'), mode=task.mode, t=task.t, len=S.zr;
+  const narrow=$('#strahl').clientWidth<600;
+  // Schriftgröße so, dass auch mehrstellige Zahlen nebeneinander passen
+  const stepPx=($('#strahl').clientWidth-60)/len, digits=String(m).length, dense=S.labels==='alle'&&S.mode!=='schaetzen'?1:(S.labels==='fuenfer'?5:10);
+  let fs=Math.min(len===100?15:20,stepPx*dense/(digits*.62+.25)), stagger=false;
+  if(dense===1&&fs<14){ stagger=true; fs=Math.min(20,stepPx*2/(digits*.62+.25)); }
+  fs=Math.max(11,fs);
+  const opts={h:(len===100?120:130)+(stagger?fs+4:0),y:len===100?62:66,fs,stagger};
+  if(mode==='welche'&&!solved) opts.hideLabel=t;
+  if(solved) opts.alsoLabel=t;
+  if(mode==='nachbarn') opts.alsoLabel=t;
+  const g=drawLine(svg,lo,m,opts);
+  if(hintTick!=null) svg.appendChild(el('circle',{cx:g.X(hintTick),cy:g.y,r:12,fill:'none',stroke:g.c('--hint'),'stroke-width':3}));
+  if(mode==='welche'&&!solved) arrowSVG(svg,t,g);
+  if(mode==='nachbarn'){ svg.appendChild(el('circle',{cx:g.X(t),cy:g.y,r:9,fill:g.c('--mark'),stroke:g.c('--mark-edge'),'stroke-width':2})); }
+  if(marker!=null&&(mode==='zeigen'||mode==='schaetzen')) markerSVG(svg,marker,g,solved&&marker===t?g.c('--ok'):null);
+  if(solved&&(mode==='zeigen'||mode==='schaetzen')&&marker!==t) markerSVG(svg,t,g,g.c('--ok'));
+  if(showHops) showHops.forEach(h=>hopsSVG(svg,h[0],h[1],g,h[2]));
+  // Lupe (bis 100): Zehnerabschnitt vergrößert
+  const lb=len===100?(mode==='zeigen'||mode==='schaetzen'?(marker!=null?lupeAt(marker):null):lupeBase):null;
+  $('#lupe').hidden=$('#lupeLab').hidden=lb==null||mode==='schaetzen';
+  if(lb!=null&&mode!=='schaetzen'){
+    const L=$('#svgL'), o2={h:110,y:52,fs:narrow?16:20};
+    if(mode==='welche'&&!solved) o2.hideLabel=t;
+    if(solved||mode==='nachbarn') o2.alsoLabel=t;
+    const g2=drawLine(L,Math.max(lo,lb-1),Math.min(m,lb+11),o2);
+    if(hintTick!=null&&hintTick>=geo.svgL.from&&hintTick<=geo.svgL.to) L.appendChild(el('circle',{cx:g2.X(hintTick),cy:g2.y,r:12,fill:'none',stroke:g2.c('--hint'),'stroke-width':3}));
+    if(mode==='welche'&&!solved) arrowSVG(L,t,g2);
+    if(mode==='nachbarn') L.appendChild(el('circle',{cx:g2.X(t),cy:g2.y,r:9,fill:g2.c('--mark'),stroke:g2.c('--mark-edge'),'stroke-width':2}));
+    if(marker!=null&&mode==='zeigen') markerSVG(L,marker,g2,solved&&marker===t?g2.c('--ok'):null);
+    if(solved&&mode==='zeigen'&&marker!==t&&t>=geo.svgL.from&&t<=geo.svgL.to) markerSVG(L,t,g2,g2.c('--ok'));
+    if(showHops) showHops.filter(h=>Math.min(h[0],h[1])>=geo.svgL.from&&Math.max(h[0],h[1])<=geo.svgL.to).forEach(h=>hopsSVG(L,h[0],h[1],g2,h[2]));
+  }
+  renderControls();
+}
+function renderControls(){
+  const mode=task.mode, c=$('#ctrl'), kp=$('#keypad'), ans=$('#answer');
+  c.innerHTML=''; ans.hidden=true; kp.hidden=true;
+  const B=(txt,cls,fn,dis,lab)=>{ const b=document.createElement('button'); b.type='button'; b.className=cls; b.textContent=txt; b.onclick=fn; if(dis) b.disabled=true; if(lab) b.setAttribute('aria-label',lab); c.appendChild(b); return b; };
+  if(solved){ B('Nächste Aufgabe','big next',newTask).focus({preventScroll:true}); return; }
+  if(mode==='zeigen'||mode==='schaetzen'){
+    if(mode==='zeigen') B('◀','nudge',()=>nudge(-1),marker==null,'Eins nach links');
+    B('Prüfen','big',check,marker==null);
+    if(mode==='zeigen') B('▶','nudge',()=>nudge(1),marker==null,'Eins nach rechts');
+    return;
+  }
+  ans.hidden=false; kp.hidden=false;
+  const cell=k=>`<button type="button" class="cell${active===k?' act':''}" data-k="${k}" aria-label="${k==='a'?'Zahl davor':'Zahl danach'}">${typed[k]||''}</button>`;
+  ans.innerHTML=mode==='nachbarn'?`${cell('a')}<span class="given">${task.t}</span>${cell('b')}`:cell('a');
+  ans.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ active=b.dataset.k; renderControls(); });
+  B('Prüfen','big',check);
+}
+function nudge(d){ if(marker==null) return; marker=Math.max(lo,Math.min(max(),marker+d)); render(); }
+// Lupe: Zehnerabschnitt um v, innerhalb des Strahls
+function lupeAt(v){ return Math.max(lo,Math.min(max()-10,Math.floor(v/10)*10)); }
+
+/* Tippen auf den Strahl (und in die Lupe) setzt die Markierung */
+function pick(svgId,e){
+  if(!task||solved||!(task.mode==='zeigen'||task.mode==='schaetzen')) return;
+  const svg=$('#'+svgId), g=geo[svgId]; if(!g) return;
+  const r=svg.getBoundingClientRect(), x=(e.clientX-r.left)*(g.W/r.width);
+  const v=Math.round((x-g.pad)/g.step+g.from);
+  marker=Math.max(g.from,Math.min(g.to,v)); render();
+}
+['svg','svgL'].forEach(id=>{
+  const s=$('#'+id); let down=false;
+  s.addEventListener('pointerdown',e=>{ down=true; try{ s.setPointerCapture(e.pointerId); }catch(_){} pick(id,e); });
+  s.addEventListener('pointermove',e=>{ if(down) pick(id,e); });
+  ['pointerup','pointercancel'].forEach(ev=>s.addEventListener(ev,()=>{ down=false; }));
+});
+
+/* ---------- Prüfen ---------- */
+const dirWord=(from,to)=>to>from?'weiter rechts':'weiter links';
+function nearestLabeled(t){ for(let d=1;d<=S.zr;d++){ for(const v of [t-d,t+d]) if(v>=lo&&v<=max()&&isLabeled(v)&&v!==t) return v; } return lo; }
+function check(){
+  const mode=task.mode, t=task.t;
+  if(mode==='zeigen'){
+    if(marker===t){ solved=true; render(); feedback(`Richtig! Hier ist die ${t}.`,'good'); return; }
+    tries++;
+    if(tries===1){ render(); nope(); feedback(`Das ist die ${marker}. Liegt die ${t} weiter links oder weiter rechts?`,'hint'); return; }
+    showHops=[[marker,t,true]]; solved=true; render();
+    const d=Math.abs(t-marker); feedback(`Von der ${marker} sind es ${d} ${d===1?'Schritt':'Schritte'} ${t>marker?'nach rechts':'nach links'} bis zur ${t}.`,'hint'); return;
+  }
+  if(mode==='schaetzen'){
+    const d=Math.abs(marker-t), tol=S.zr===100?5:S.zr===20?1:0;
+    if(d===0){ solved=true; render(); feedback(`Genau getroffen! Hier ist die ${t}.`,'good'); return; }
+    if(d<=tol){ solved=true; render(); feedback(`Gut geschätzt! Du warst bei der ${marker}, die ${t} ist ganz in der Nähe.`,'good'); return; }
+    tries++;
+    if(tries===1){ render(); nope(); feedback(`Noch nicht so nah. Die ${t} liegt ${dirWord(marker,t)}.`,'hint'); return; }
+    solved=true; render(); feedback(`Hier ist die ${t}. Du warst bei der ${marker}.`,'hint'); return;
+  }
+  if(mode==='welche'){
+    if(typed.a===''){ feedback('Tippe zuerst eine Zahl.','hint'); return; }
+    if(+typed.a===t){ solved=true; render(); feedback(`Richtig! Das ist die ${t}.`,'good'); return; }
+    tries++;
+    if(tries===1){ hintTick=nearestLabeled(t); typed.a=''; render(); nope(); feedback(`Noch nicht. Tipp: Schau auf die ${hintTick} und zähl ${hintTick>t?'zurück':'weiter'}.`,'hint'); return; }
+    const s=hintTick!=null?hintTick:nearestLabeled(t); showHops=[[s,t,true]]; solved=true; render(); feedback(`Von der ${s} aus gezählt: Das ist die ${t}.`,'hint'); return;
+  }
+  // Nachbarzahlen
+  if(typed.a===''||typed.b===''){ active=typed.a===''?'a':'b'; renderControls(); feedback('Tippe beide Nachbarn ein.','hint'); return; }
+  const okA=+typed.a===t-1, okB=+typed.b===t+1;
+  if(okA&&okB){ solved=true; render(); feedback(`Richtig! Vor der ${t} kommt die ${t-1}, nach der ${t} kommt die ${t+1}.`,'good'); return; }
+  tries++;
+  if(tries===1){ if(!okA) typed.a=''; if(!okB) typed.b=''; active=okA?'b':'a'; showHops=null; render(); nope(); feedback('Noch nicht ganz. Ein Nachbar ist immer genau eins davor oder eins danach.','hint'); return; }
+  typed={a:String(t-1),b:String(t+1)}; showHops=[[t,t-1,true],[t,t+1,true]]; solved=true; render();
+  feedback(`Die Nachbarn der ${t} sind die ${t-1} und die ${t+1}.`,'hint');
+}
+function nope(){ const a=$('#answer'), s=$('#strahl'); [a,s].forEach(x=>{ x.classList.remove('nope'); void x.offsetWidth; x.classList.add('nope'); }); }
+
+/* Ziffernfeld */
+const kp=$('#keypad');
+['1','2','3','4','5','6','7','8','9','0','del','ok'].forEach(k=>{
+  const b=document.createElement('button'); b.type='button'; b.textContent=k==='del'?'⌫':k==='ok'?'Prüfen':k;
+  if(k==='ok'){ b.hidden=true; } if(k==='del') b.setAttribute('aria-label','Löschen');
+  b.onclick=()=>key(k); kp.appendChild(b);
+});
+function key(k){
+  if(!task||solved) return;
+  if(k==='ok') return check();
+  let v=typed[active]||'';
+  if(k==='del') v=v.slice(0,-1); else if(v==='0') v=k; else if(v.length<String(max()).length) v+=k;
+  typed[active]=v;
+  if(task.mode==='nachbarn'&&k!=='del'&&active==='a'&&v.length>=String(task.t-1).length&&typed.b==='') active='b';
+  renderControls();
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||$('#settings').open) return;
+  if(/^[0-9]$/.test(e.key)){ key(e.key); return; }
+  if(e.key==='Backspace'){ key('del'); return; }
+  if(e.key==='ArrowLeft'){ nudge(-1); return; }
+  if(e.key==='ArrowRight'){ nudge(1); return; }
+  if(e.key==='Enter'){ e.preventDefault(); if(solved) newTask(); else if(!$('#ctrl .big').disabled) check(); }
+});
+$('#sayBtn').onclick=()=>say(lastSaid||$('#taskText').textContent,true);
+
+/* ---------- Kopf und Einstellungen ---------- */
+function renderZR(){
+  const seg=$('#zrSeg'); seg.innerHTML='';
+  [10,20,100].forEach(z=>{ const b=document.createElement('button'); b.type='button'; b.textContent=S.rnd?'Länge '+z:S.start===0?'bis '+z:S.start+'–'+(S.start+z); b.setAttribute('aria-pressed',S.zr===z); b.onclick=()=>set('zr',z); seg.appendChild(b); });
+}
+function setStart(n){ S.start=Math.max(0,Math.min(900,n)); S.rnd=false; save(); renderZR(); renderPanel(); bag=[]; newTask(); }
+function set(k,v){ S[k]=v; if(k==='zr') fixLabels(); save(); renderZR(); renderPanel(); bag=[]; newTask(); }
+function h2(p,t){ const h=document.createElement('h2'); h.textContent=t; p.appendChild(h); }
+function hint(p,t){ const e=document.createElement('p'); e.className='hint'; e.textContent=t; p.appendChild(e); }
+function seg(p,label,k,opts){
+  h2(p,label); const s=document.createElement('div'); s.className='seg'; s.setAttribute('role','group'); s.setAttribute('aria-label',label);
+  opts.forEach(([v,t])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.setAttribute('aria-pressed',S[k]===v); b.onclick=()=>set(k,v); s.appendChild(b); });
+  p.appendChild(s);
+}
+function renderPanel(){
+  const p=$('#panel'); p.innerHTML='';
+  if(LINK){ const n=document.createElement('p'); n.className='linknote'; n.innerHTML='Diese Einstellungen kommen aus einem Link und werden nicht gespeichert. <a href="./">Eigene Einstellungen öffnen</a>'; p.appendChild(n); }
+  seg(p,'Spielart','mode',MODES);
+  hint(p,'Zahl zeigen: Zahl auf dem Strahl antippen, mit ◀ ▶ genau einstellen. Welche Zahl?: Der Pfeil zeigt auf eine Zahl. Nachbarzahlen: Zahl davor und danach. Schätzen: Nur Anfang und Ende sind beschriftet.');
+  seg(p,'Länge des Strahls','zr',[[10,'10'],[20,'20'],[100,'100']]);
+  h2(p,'Anfang des Strahls');
+  const ar=document.createElement('div'); ar.className='row';
+  const mk=(t,fn,on,lab)=>{ const b=document.createElement('button'); b.type='button'; b.className='tool'; b.textContent=t; if(on!=null) b.setAttribute('aria-pressed',on); if(lab) b.setAttribute('aria-label',lab); b.onclick=fn; ar.appendChild(b); return b; };
+  mk('−',()=>setStart(S.start-1),null,'Anfang eins kleiner');
+  const sv=document.createElement('span'); sv.style.cssText='min-width:56px;text-align:center;font-size:1.4rem;font-weight:700;align-self:center'; sv.textContent=S.rnd?'?':S.start; ar.appendChild(sv);
+  mk('+',()=>setStart(S.start+1),null,'Anfang eins größer');
+  [0,10,20,50].forEach(n=>mk(String(n),()=>setStart(n),!S.rnd&&S.start===n));
+  mk('zufällig',()=>{ S.rnd=!S.rnd; save(); renderZR(); renderPanel(); bag=[]; newTask(); },S.rnd);
+  p.appendChild(ar);
+  hint(p,S.rnd?`Jede Aufgabe zeigt einen anderen Ausschnitt mit ${S.zr} Schritten (zwischen 0 und 100).`:`Der Strahl zeigt ${S.start} bis ${S.start+S.zr}. Er muss nicht bei 0 anfangen – z. B. 10 bis 20 oder 46 bis 56.`);
+  seg(p,'Beschriftung','labels',LABELS.filter(([v])=>okLabels(S.zr).includes(v)));
+  hint(p,S.mode==='schaetzen'?'Beim Schätzen sind immer nur Anfang und Ende beschriftet.':'Fünfer- und Zehnerstriche sind länger. Bis 100 gibt es eine Lupe für den Zehnerabschnitt.');
+  seg(p,'Vorlesen','speak',[['off','Aus'],['tasks','Aufgaben'],['all','Aufgaben und Rückmeldung']]);
+  h2(p,'Link für diese Einstellung');
+  const r=document.createElement('div'); r.className='row';
+  const out=document.createElement('input'); out.className='linkout'; out.readOnly=true; out.hidden=true; out.setAttribute('aria-label','Link');
+  const cb=document.createElement('button'); cb.type='button'; cb.className='tool'; cb.textContent='Link kopieren';
+  cb.onclick=async()=>{ const u=linkURL(); out.value=u; out.hidden=false; let ok=false; try{ await navigator.clipboard.writeText(u); ok=true; }catch(e){} if(!ok){ try{ out.focus(); out.select(); ok=document.execCommand('copy'); }catch(e){} } cb.textContent=ok?'✓ Kopiert':'Link unten kopieren'; setTimeout(()=>cb.textContent='Link kopieren',2500); };
+  r.appendChild(cb);
+  if(navigator.share){ const sb=document.createElement('button'); sb.type='button'; sb.className='tool'; sb.textContent='Teilen'; sb.onclick=()=>{ try{ navigator.share({title:'Zahlenstrahl',url:linkURL()}).catch(()=>{}); }catch(e){} }; r.appendChild(sb); }
+  p.append(r,out);
+  hint(p,'Mit dem Link öffnet sich der Zahlenstrahl genau so, z. B. für ein Kind oder eine Gruppe. Auf dem Gerät wird dabei nichts gespeichert.');
+  const d=document.createElement('button'); d.type='button'; d.className='tool done'; d.textContent='Fertig'; d.onclick=()=>{ $('#settings').open=false; }; p.appendChild(d);
+}
+document.addEventListener('pointerdown',e=>{ const d=$('#settings'); if(d.open&&e.target.isConnected&&!d.contains(e.target)) d.open=false; });
+let rT; window.addEventListener('resize',()=>{ clearTimeout(rT); rT=setTimeout(()=>{ if(task) render(); },120); });
+
+renderZR(); renderPanel(); newTask();
+})();
+</script>
+</body>
+</html>
