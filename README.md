@@ -44,3 +44,7 @@ Zahlen 2–10 frei wählbar (eine Zahl oder mehrere = gemischt), mit oder ohne 0
 ## Arbeitsblätter (Zahlenstrahl)
 
 In den Einstellungen des Zahlenstrahls: „🖨 Arbeitsblätter öffnen“. Sechs Blätter: **Zahlen eintragen**, **Pfeile zeichnen**, **Schätzen** (leerer Strahl, Lösung mit Toleranzbereich), **Nachbarzahlen**, **Weiterzählen** (vorwärts/rückwärts), **Hüpfen am Strahl** (plus/minus, oft über den Zehner). Länge 10/20/100, Anfang frei oder zufällig je Strahl, Beschriftung einstellbar. Gleiches Gerüst wie bei der Schüttelbox: Beispiel ★, Lösung, Übungsheft mit gemischten Blatt-Arten, Broschüre mit Heftrand, kompakte Lösungen, Merken und Heft-Link (`zahlenstrahl/?heft=1~Blattarten~Länge.Anfang~Beschriftung~Optionen~Seiten~Code`, Blattarten e p s n w h, Anfang r = zufällig).
+
+## Arbeitsblätter (Zehnerbus)
+
+In den Einstellungen des Zehnerbusses: „🖨 Arbeitsblätter öffnen“. Drei Blätter, immer mit Zehnerübergang: **Einsteigen** und **Aussteigen** (Bus mit 10 Plätzen, erster Teil rot schraffiert, zweiter Teil blau, dazu die Plus- bzw. Minusaufgabe) und **Rechenweg** (z. B. 26 + 7 = 33 über 30). Zahlenraum bis 20/50/100. Gleiches Gerüst wie Schüttelbox und Zahlenstrahl: Beispiel ★, Lösung, Übungsheft, Broschüre, kompakte Lösungen, Merken und Heft-Link (`zehnerbus/?heft=1~Blattarten~Zahlenraum~Optionen~Seiten~Code`, Blattarten e a r).

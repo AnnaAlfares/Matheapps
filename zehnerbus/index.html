@@ -129,7 +129,95 @@ main{max-width:1100px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-rig
 @media (prefers-reduced-motion:reduce){.pop,.blink,.split i.blink,.nope,.die.rolling,.d6.rolling{animation:none}}
 .legal{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 20px}
 .legal a{color:var(--muted);display:inline-block;padding:12px 6px}
+/* ---------- Arbeitsblätter (A4, Druck über den Browser, auch schwarz-weiß) ---------- */
+.sheets{position:fixed;inset:0;z-index:100;background:#4a5568;display:flex;flex-direction:column}
+.sbar{background:var(--paper);color:var(--ink);border-bottom:2px solid var(--line);padding:10px max(14px,env(safe-area-inset-left,0px)) 12px;display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto}
+.sbar .stop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sbar h2{margin:0;font-size:1.2rem;flex:1}
+.sbar .srow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sbar .slab{min-width:84px;font-size:.9rem;color:var(--muted)}
+.sbar .tool[aria-pressed="true"]{background:var(--ink);color:var(--onink);border-color:var(--ink)}
+.sbar .print{background:var(--ok);color:#fff;border-color:var(--ok);font-weight:700;font-size:1.1rem;padding:0 22px}
+.sbar label{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.sbar input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.sbar .sinfo{font-size:.85rem;color:var(--muted);margin:0}
+.sbar .wsmsg{color:var(--ink);font-weight:700}
+.wsname{flex:1;min-width:200px;min-height:44px;font:inherit;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.hlist{display:flex;flex-direction:column;gap:6px}
+.hitem{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;border:2px solid var(--line);border-radius:12px}
+.hitem>span{flex:1;min-width:160px;display:flex;flex-direction:column}
+.hitem small{color:var(--muted)}
+#spages{--f:1;flex:1;overflow:auto;padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.swrap{width:calc(210mm * var(--f));height:calc(297mm * var(--f));flex:none;box-shadow:0 6px 24px rgba(0,0,0,.35);background:#fff}
+.sheet{width:210mm;height:297mm;transform:scale(var(--f));transform-origin:top left;box-sizing:border-box;padding:12mm 14mm 10mm;background:#fff;color:#1f2937;position:relative;overflow:hidden;font-family:'Andika',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet .nd{display:flex;justify-content:space-between;font-size:3.8mm;margin-bottom:4mm}
+.sheet .ln{display:inline-block;border-bottom:.35mm solid #374151;vertical-align:bottom}
+.sheet .sh{display:flex;align-items:center;gap:4mm;border-bottom:.7mm solid #1f2937;padding-bottom:2mm}
+.sheet .sico{width:17mm;height:17mm;flex:none}
+.sheet .ssub{font-size:3.1mm;letter-spacing:.25mm;color:#6b7280;font-weight:700;text-transform:uppercase}
+.sheet .stit{font-size:8mm;font-weight:700;line-height:1.1}
+.sheet .stit em{font-style:normal;color:#6b7280}
+.sheet .stext{background:#f3f4f6;border-radius:2.5mm;padding:2mm 4mm;margin:3mm 0 4mm;font-size:3.6mm;line-height:1.35;color:#374151}
+.sheet .sfoot{position:absolute;left:14mm;right:14mm;bottom:5mm;display:flex;justify-content:space-between;font-size:2.8mm;color:#9ca3af}
+.sheet .sgrid{display:grid;gap:4mm;justify-items:center;align-items:start}
+.sheet .task{position:relative;border:.3mm solid #d1d5db;border-radius:3mm;padding:6mm 3mm 3mm;display:flex;justify-content:center;width:100%;box-sizing:border-box}
+.sheet .task.ex{border:.5mm dashed #6b7280}
+.sheet .tno{position:absolute;top:1.3mm;left:2.5mm;font-size:3.4mm;font-weight:700;color:#6b7280}
+.sheet .deck{display:flex;flex-direction:column;align-items:center;text-align:center}
+.sheet.land{width:297mm;height:210mm}
+.sheet .cbt{font-size:3.3mm;font-weight:700;border-bottom:.3mm solid #9ca3af;margin-bottom:1.5mm;padding-bottom:.5mm}
+.sheet .cbh{display:flex;flex-wrap:wrap;gap:2mm;align-items:flex-start}
+.sheet .cbb{display:grid;grid-template-columns:1fr 1fr;gap:.4mm 3mm;font-size:3.4mm;line-height:4.4mm}
+.sheet .cbn{font-size:3mm;color:#6b7280}
+.aland{width:297mm;height:210mm;display:flex;background:#fff;transform:scale(var(--f));transform-origin:top left;position:relative}
+.aland::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:.2mm dashed #d1d5db}
+.landscape .swrap{width:calc(297mm * var(--f));height:calc(210mm * var(--f))}
+.a5{width:148.5mm;height:210mm;overflow:hidden;position:relative}
+.a5 .sheet{transform:scale(.70711)}
+/* Broschüre: jede A5-Seite rückt an ihren Außenrand – an der Falzkante bleibt ein Heftrand
+   von gut 2 cm frei (zum Lochen für den Schnellhefter). */
+.aland .a5 .sheet{transform:translateY(3mm) scale(.64);transform-origin:top left}
+.aland .a5:last-child .sheet{transform:translate(-61.5mm,3mm) scale(.64);transform-origin:top right} /* 148,5 − 210 mm: rechte Kante an den Außenrand */
+@media print{
+  @page{size:A4 portrait;margin:0}
+  :root,html,body{padding:0!important;background:#fff!important}
+  body>*:not(#sheets){display:none!important}
+  #sheets{position:static!important;display:block!important;background:#fff!important}
+  #sheets .sbar{display:none!important}
+  #spages{--f:1!important;display:block!important;padding:0!important;overflow:visible!important}
+  .swrap{box-shadow:none!important;break-after:page;page-break-after:always;break-inside:avoid;overflow:hidden}
+  .swrap:last-child{break-after:auto;page-break-after:auto}
+  body{overflow:visible!important}
+  /* Luft für Drucker/Safari: Safari druckt mit Rand und verkleinert die Seite auf die Breite –
+     dann wird sie etwas zu hoch und es entstehen leere Zwischenseiten. Deshalb jede Druckseite
+     etwas niedriger als A4 und den Inhalt mittig verkleinert (Faltkante bleibt in der Mitte). */
+  #spages>.swrap{width:210mm!important;height:283mm!important}
+  #spages>.swrap>.sheet{transform:scale(.952)!important;transform-origin:top right!important} /* breiterer Rand links zum Lochen */
+  #spages.landscape>.swrap{width:297mm!important;height:196mm!important}
+  #spages.landscape .aland{transform:none!important}
+  #spages.landscape>.swrap>.sheet{transform:scale(.932)!important;transform-origin:top center!important}
+}
+/* Zehnerbus-Blätter */
+.sheet .cbl{display:flex;flex-direction:column;font-size:3.4mm;line-height:4.4mm}
+.sheet .sbody{padding-left:0}
+.sheet .task{padding:6mm 3mm 3mm}
+.sheet .bt{display:flex;flex-direction:column;gap:1.6mm;width:100%}
+.sheet .btop{display:flex;align-items:center;gap:3mm}
+.sheet .bnote{font-size:4.6mm;font-weight:700;line-height:1.25}
+.sheet .bnote u{text-decoration:none;font-size:6mm}
+.sheet .bln{display:flex;align-items:center;gap:2.5mm;font-size:3.7mm}
+.sheet .beq{font-size:5.6mm;font-weight:700;gap:2mm}
+.sheet .wbx{display:inline-flex;align-items:center;justify-content:center;min-width:14mm;height:10.5mm;border:.4mm solid #1f2937;border-radius:1mm;font-weight:700;font-size:6mm;background:#fff;flex:none}
+.sheet .wbx.r{border-color:#b91c1c;border-width:.55mm;background:repeating-linear-gradient(45deg,#fdeceb 0 .9mm,#e08a84 .9mm 1.3mm)}
+.sheet .wbx.b{border-color:#1d4ed8;border-width:.55mm}
+.sheet .wbx i{font-style:normal;background:#fff;border-radius:1mm;padding:0 1.2mm;line-height:1.2}
+.sheet .wbx.sol i{color:#6b7280;font-style:italic}
+.sheet .rw{display:flex;flex-direction:column;gap:2.5mm;align-items:flex-start;width:100%;padding-left:2mm}
+.sheet .rw1{font-size:7mm;font-weight:700;display:flex;align-items:center;gap:2mm}
+.sheet .rw2{font-size:4.2mm;display:flex;align-items:center;gap:1.2mm;white-space:nowrap}
+.sheet .rw2 .wbx{min-width:10mm;height:9.5mm;font-size:5mm}
 </style>
+<style id="wsPageSize"></style>
 </head>
 <body>
 <header class="top">
@@ -164,6 +252,10 @@ main{max-width:1100px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-rig
   </div>
   <div class="eq" id="eq" aria-live="polite"></div>
 </main>
+<div class="sheets" id="sheets" hidden>
+  <div class="sbar" id="sbar"></div>
+  <div id="spages"></div>
+</div>
 <footer class="legal"><a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html">Datenschutz</a></footer>
 
 <script>
@@ -401,7 +493,7 @@ $('#okBtn').onclick=check;
 $('#rollBtn').onclick=()=>{ if(step==='end'){ if($('#rollBtn').textContent!=='Neu starten') return; /* erst „Geschafft“ zeigen */ $('#rollBtn').textContent='Würfeln'; reset(); return; } roll(); };
 $('#sayBtn').onclick=()=>say(lastSaid||$('#qText').textContent,true);
 document.addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT'||$('#settings').open) return;
+  if(e.target.tagName==='INPUT'||$('#settings').open||!$('#sheets').hidden) return;
   if(/^[0-9]$/.test(e.key)){ key(e.key); return; }
   if(e.key==='Backspace'){ key('del'); return; }
   if(e.key==='Enter'){ e.preventDefault(); if(step==='q1'||step==='q2') check(); else $('#rollBtn').click(); }
@@ -423,6 +515,9 @@ function renderPanel(){
   seg(p,'Würfel','dice',[['10','1 Würfel bis 10'],['2','2 Würfel'],['3','3 Würfel']]);
   hint(p,'2 oder 3 Würfel: Es können mehr als 10 einsteigen – dann füllt sich auch ein ganzer Bus.');
   seg(p,'Vorlesen','speak',[['off','Aus'],['tasks','Aufgaben'],['all','Aufgaben und Rückmeldung']]);
+  h2(p,'Arbeitsblätter');
+  const wb=document.createElement('button'); wb.type='button'; wb.className='tool'; wb.textContent='🖨 Arbeitsblätter öffnen'; wb.onclick=()=>openSheets(); p.appendChild(wb);
+  hint(p,'Drei Blätter zum Drucken: Einsteigen, Aussteigen, Rechenweg über den Zehner. Mit Beispiel, Lösung, Übungsheft und Broschüre.');
   h2(p,'Link für diese Einstellung');
   const r=document.createElement('div'); r.className='row';
   const out=document.createElement('input'); out.className='linkout'; out.readOnly=true; out.hidden=true; out.setAttribute('aria-label','Link');
@@ -436,7 +531,245 @@ function renderPanel(){
 }
 document.addEventListener('pointerdown',e=>{ const d=$('#settings'); if(d.open&&e.target.isConnected&&!d.contains(e.target)) d.open=false; });
 
+/* ---------- Arbeitsblätter ----------
+   Drei Blätter zum Zehnerbus. A4 in mm, Druck über den Browser, schwarz-weiß-tauglich.
+   Erste Aufgabe = gelöstes Beispiel (★). Gerüst wie in der Schüttelbox und im Zahlenstrahl (Heft, Broschüre,
+   kompakte Lösungen, Merken/Link mit Code). Erster Teil rot (schraffiert), zweiter Teil blau. */
+const WSH={
+  einsteigen:{grp:'bus',title:'Einsteigen',icon:'bus',text:'Im Bus sitzen schon einige. Es steigen noch welche ein. Wie viele passen noch rein? Wie viele kommen in den nächsten Bus? Schreib auch die Plusaufgabe.'},
+  aussteigen:{grp:'bus',title:'Aussteigen',icon:'bus',text:'Im Bus sitzen einige. Es steigen mehr aus, als im Bus sitzen. Wie viele steigen aus diesem Bus aus? Wie viele aus dem Bus davor? Schreib auch die Minusaufgabe.'},
+  rechenweg:{grp:'rechnen',title:'Rechenweg',icon:'calc',text:'Rechne über den Zehner. Erst bis zum Zehner (rot), dann den Rest (blau). Dann schreib das Ergebnis.'}
+};
+const WS={type:'einsteigen',types:['einsteigen'],goal:20,sol:true,heft:false,booklet:false,pages:5,seed:1,compact:true};
+let wsRand=Math.random; const wrnd=k=>Math.floor(wsRand()*k);
+const seeded=a=>()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+const newSeed=()=>1+Math.floor(Math.random()*2147483000);
+let wsPages=[], wsUid=0, used=null;
+const INK='#1f2937', SOLC='#6b7280', WRED='#b91c1c', WBLUE='#1d4ed8';
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuf=a=>{ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=wrnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+/* Aufgabe: op '+'/'−', s = Start, n = Zahl, have = Fahrgäste im Bus (Einer von s), a = erster Teil (rot), b = zweiter Teil (blau), r = Ergebnis.
+   Immer Zehnerübergang, n ≤ 9. Nur wsRand/wrnd benutzen (Heft-Link!). */
+function wsTask(op){
+  const G=WS.goal; let s,n,have,key,tries=0;
+  do{
+    if(op==='+'){ const z=wrnd(G/10-1); have=2+wrnd(8); n=11-have+wrnd(have-1); s=z*10+have; }
+    else { const z=1+wrnd(G/10-1); have=1+wrnd(8); n=have+1+wrnd(9-have); s=z*10+have; }
+    key=op+s+'-'+n; tries++;
+  } while(used[key]&&tries<40);
+  used[key]=1;
+  const a=op==='+'?10-have:have, b=n-a, r=op==='+'?s+n:s-n;
+  return {op,s,n,have,a,b,r};
+}
+function wsGen(t){
+  if(t==='einsteigen') return Array.from({length:6},(_,i)=>({...wsTask('+'),ex:i===0}));
+  if(t==='aussteigen') return Array.from({length:6},(_,i)=>({...wsTask('−'),ex:i===0}));
+  const ops=shuf(Array.from({length:10},(_,i)=>i<5?'+':'−')); if(ops[0]!=='+'){ const j=ops.indexOf('+'); ops[j]=ops[0]; ops[0]='+'; }
+  return ops.map((op,i)=>({...wsTask(op),ex:i===0}));
+}
+
+/* Bus in mm: 10 Plätze in zwei Fünferreihen (wie in der App), have Fahrgäste grau (Kopf + Körper) */
+function busP(have,w){
+  w=w||46; const h=(w*230/440).toFixed(2); let g=`<rect x="10" y="20" width="410" height="170" rx="26" fill="#f3f4f6" stroke="#374151" stroke-width="7"/><rect x="370" y="40" width="40" height="70" rx="8" fill="#fff" stroke="#374151" stroke-width="4"/>`;
+  [110,340].forEach(x=>{ g+=`<circle cx="${x}" cy="194" r="24" fill="#374151"/><circle cx="${x}" cy="194" r="9" fill="#fff"/>`; });
+  for(let i=0;i<10;i++){ const x=28+(i%5)*66, y=36+(i<5?0:72);
+    g+=`<rect x="${x}" y="${y}" width="58" height="62" rx="10" fill="#fff" stroke="#6b7280" stroke-width="4"/>`;
+    if(i<have) g+=`<circle cx="${x+29}" cy="${y+24}" r="13" fill="#6b7280"/><path d="M${x+11} ${y+58} q18 -26 36 0 z" fill="#6b7280"/>`; }
+  return `<svg viewBox="0 0 440 230" style="width:${w}mm;height:${h}mm;display:block;flex:none" aria-hidden="true">${g}</svg>`;
+}
+const wbx=(cls,v,show,ex)=>`<span class="wbx${cls?' '+cls:''}${show&&!ex?' sol':''}">${show?`<i>${v}</i>`:''}</span>`;
+function wsBody(d,sol,t){
+  if(t==='rechenweg') return `<div class="sgrid" style="grid-template-columns:1fr 1fr;gap:11mm 4mm">${d.map((k,i)=>{ const sh=k.ex||sol, m=k.s-k.s%10+(k.op==='+'?10:0);
+    return `<div class="task${k.ex?' ex':''}"><span class="tno">${k.ex?'★':i+1}</span><div class="rw"><div class="rw1">${k.s} ${k.op} ${k.n} = ${wbx('',k.r,sh,k.ex)}</div>
+      <div class="rw2">${k.s} ${k.op} ${wbx('r',k.a,sh,k.ex)} = ${m}, ${m} ${k.op} ${wbx('b',k.b,sh,k.ex)} = ${wbx('',k.r,sh,k.ex)}</div></div></div>`; }).join('')}</div>`;
+  const plus=t==='einsteigen';
+  return `<div class="sgrid" style="grid-template-columns:1fr 1fr;gap:6mm 4mm">${d.map((k,i)=>{ const sh=k.ex||sol;
+    return `<div class="task${k.ex?' ex':''}"><span class="tno">${k.ex?'★':i+1}</span><div class="bt"><div class="btop">${busP(k.have)}<div class="bnote">${plus?`Es steigen <u>${k.n}</u> ein.`:`Es steigen <u>${k.n}</u> aus.`}</div></div>
+      <div class="bln"><span style="color:${WRED}">${plus?'passen noch rein:':'aus diesem Bus:'}</span>${wbx('r',k.a,sh,k.ex)}</div>
+      <div class="bln"><span style="color:${WBLUE}">${plus?'in den nächsten Bus:':'aus dem Bus davor:'}</span>${wbx('b',k.b,sh,k.ex)}</div>
+      <div class="bln beq">${k.s} ${k.op} ${k.n} = ${wbx('',k.r,sh,k.ex)}</div></div></div>`; }).join('')}</div>`;
+}
+const ICONS={
+  bus:`<svg class="sico" viewBox="0 0 40 40"><rect x="3" y="9" width="34" height="20" rx="5" fill="none" stroke="#1f2937" stroke-width="2.4"/><rect x="28" y="12" width="6" height="8" rx="1.5" fill="none" stroke="#1f2937" stroke-width="1.8"/><path d="M7 14h5v6H7zM14 14h5v6h-5z" fill="none" stroke="#1f2937" stroke-width="1.6"/><circle cx="12" cy="31" r="3.4" fill="#1f2937"/><circle cx="28" cy="31" r="3.4" fill="#1f2937"/></svg>`,
+  calc:`<svg class="sico" viewBox="0 0 40 40"><text x="4" y="22" font-size="13" font-weight="700" fill="#1f2937" font-family="Andika,sans-serif">26+7</text><path d="M6 27q7 8 14 0" fill="none" stroke="#b91c1c" stroke-width="2.2"/><path d="M20 27q7 8 14 0" fill="none" stroke="#1d4ed8" stroke-width="2.2"/></svg>`
+};
+ICONS.mix=ICONS.bus;
+const lbl=()=>`bis ${WS.goal}`;
+function wsPage(pg,sol,seite){
+  const b=WSH[pg.type];
+  return `<div class="sheet">
+    <div class="nd"><span>Name: <span class="ln" style="width:62mm"></span></span><span>Datum: <span class="ln" style="width:32mm"></span></span></div>
+    <div class="sh">${ICONS[b.icon]}<div><div class="ssub">Zehnerbus · ${lbl()}</div><div class="stit">${b.title}${sol?' <em>– Lösung</em>':''}${seite?` <em style="font-size:5mm">Seite ${seite}</em>`:''}</div></div></div>
+    <div class="stext">${b.text}</div>
+    <div class="sbody">${wsBody(pg.d,sol,pg.type)}</div>
+    <div class="sfoot"><span>Zehnerbus · ${seite?'Übungsheft':'Arbeitsblatt'}</span><span>★ = Beispiel</span></div>
+  </div>`;
+}
+function wsDeck(){
+  const types=[...new Set(wsPages.map(p=>p.type))], one=types.length===1, b=WSH[types[0]];
+  const big=one?ICONS[b.icon]:ICONS.mix;
+  const cnt=wsPages.length, many=cnt>7, ic=many?22:40, gap=many?2:4, rs=Math.min(12,Math.floor((many?178:150)/cnt-gap)), fs=Math.min(5,rs*.42);
+  return `<div class="sheet"><div class="deck">
+    <div class="ssub" style="margin-top:8mm">Zehnerbus</div>
+    <div style="font-size:15mm;font-weight:700;margin-top:4mm">Mein Übungsheft</div>
+    <div style="width:${ic}mm;height:${ic}mm;margin:${many?4:8}mm 0 ${many?3:5}mm">${big.replace('class="sico"',`style="width:${ic}mm;height:${ic}mm"`)}</div>
+    <div style="font-size:8mm;font-weight:700">${one?b.title:'Mit dem Zehnerbus'}</div><div style="font-size:4.6mm;color:#374151">${lbl()}</div>
+    <div style="font-size:6mm;margin-top:${many?6:10}mm;width:160mm;display:flex;gap:3mm;align-items:flex-end"><span>Name:</span><span class="ln" style="flex:1"></span></div>
+    <div style="margin-top:${many?6:10}mm;width:160mm;display:flex;flex-direction:column;gap:${gap}mm">${wsPages.map((p,i)=>`<div style="display:flex;align-items:center;gap:4mm;font-size:${fs}mm;text-align:left"><span style="width:${rs}mm;height:${rs}mm;border-radius:50%;border:.7mm solid #1f2937;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${i+1}</span><span style="width:${rs*.75}mm;height:${rs*.75}mm;flex:none">${ICONS[WSH[p.type].icon].replace('class="sico"',`style="width:${rs*.75}mm;height:${rs*.75}mm"`)}</span><span style="width:52mm;flex:none">${WSH[p.type].title}</span><span class="ln" style="flex:1;margin-bottom:1.5mm"></span><span style="width:${rs}mm;height:${rs}mm;border-radius:2mm;border:.7mm solid #1f2937;flex:none"></span></div>`).join('')}</div>
+  </div><div class="sfoot"><span>Zehnerbus · Übungsheft</span><span>Datum auf die Linie, fertige Seite abhaken</span></div></div>`;
+}
+function wsNew(){
+  wsRand=seeded(WS.seed); used={};
+  if(WS.heft){ const ts=WS.types, cnt=Math.max(WS.pages,ts.length); wsPages=Array.from({length:cnt},(_,i)=>{ const type=ts[i%ts.length]; return {type,d:wsGen(type)}; }); }
+  else wsPages=[{type:WS.type,d:wsGen(WS.type)}];
+}
+/* Kompakte Lösungen: pro Heftseite ein Block, in Spalten gepackt (Höhen in mm geschätzt) */
+function wsCompactSol(land){
+  const W=land?297:210, H=land?210:297, cols=land?4:3, gap=5, colW=(W-28-(cols-1)*gap)/cols, avail=H-22-24-10;
+  const blocks=wsPages.map((pg,i)=>{
+    const t=pg.type, d=pg.d, title=`<div class="cbt">Seite ${i+1} · ${WSH[t].title}</div>`;
+    const lines=arr=>`<div class="cbl">${arr.map(x=>`<span>${x}</span>`).join('')}</div>`;
+    if(t==='rechenweg') return {h:7.5+d.length*4.6,html:title+lines(d.map(k=>`${k.ex?'★ ':''}${k.s} ${k.op} ${k.n} = ${k.r} (${k.a} + ${k.b})`))};
+    return {h:7.5+d.length*4.6,html:title+lines(d.map((k,j)=>`${k.ex?'★':(j+1)+')'} ${k.s} ${k.op} ${k.n}: ${k.a} · ${k.b} · ${k.r}`))};
+  });
+  const pages=[]; let cur=null;
+  const fresh=()=>{ cur={c:Array.from({length:cols},()=>[]),u:Array(cols).fill(0)}; pages.push(cur); };
+  fresh();
+  blocks.forEach(b=>{ let i=cur.u.findIndex(u=>u+b.h<=avail); if(i<0){ fresh(); i=0; } cur.c[i].push(b.html); cur.u[i]+=b.h+4; });
+  pages.forEach((pg,k)=>pages[k]=pg.c.filter(c=>c.length));
+  return pages.map((cs,k)=>`<div class="sheet${land?' land':''}">
+    <div class="sh">${ICONS.mix}<div><div class="ssub">Zehnerbus · ${lbl()}</div><div class="stit">Lösungen <em>Übungsheft${pages.length>1?' · '+(k+1)+'/'+pages.length:''}</em></div></div></div>
+    <div style="display:flex;gap:${gap}mm;margin-top:4mm;align-items:flex-start">${cs.map(c=>`<div style="width:${colW}mm;display:flex;flex-direction:column;gap:4mm">${c.join('')}</div>`).join('')}</div>
+    <div class="sfoot"><span>Zehnerbus · Lösungen</span><span>★ = Beispiel · Einsteigen/Aussteigen: rot · blau · Ergebnis</span></div></div>`);
+}
+function wsBookletInfo(solPrint){
+  const N=Math.ceil((1+wsPages.length)/4)*4, sides=N/2, solS=WS.sol?solPrint:0;
+  return `Broschüre: ${N/4} Blatt Papier, ${sides} Druckseiten (A4 quer), Drucker: <b>Querformat, beidseitig, „oben nach unten“ wenden</b> (kurze Kante), dann in der Mitte falten – Deckblatt außen, Seiten 1–${wsPages.length} der Reihe nach${N>1+wsPages.length?', am Ende '+(N-1-wsPages.length)+' leere Seite'+(N-2-wsPages.length?'n':''):''}. An der Falzkante bleiben gut 2 cm frei zum Lochen.`
+    +(solS?` Lösungen: Druckseite ${sides+1}${solS>1?'–'+(sides+solS):''} (einseitig, im Druckdialog nur diese Seiten wählen).`:'')
+    +' Falls die Rückseiten auf dem Kopf stehen: die andere Wende-Richtung wählen.';
+}
+function wsRender(){
+  const bar=$('#sbar');
+  const btn=(on,label,act,extra='')=>`<button type="button" class="tool" aria-pressed="${on}" data-act="${act}" ${extra}>${label}</button>`;
+  const on=k=>WS.heft?WS.types.includes(k):WS.type===k;
+  const grp=g=>Object.entries(WSH).filter(([,x])=>x.grp===g).map(([k,x])=>btn(on(k),(WS.heft&&on(k)?'✓ ':'')+x.title,'type:'+k)).join('');
+  const bk=WS.heft&&WS.booklet, compact=WS.heft&&WS.compact;
+  const solSheets=!WS.sol?[]:compact?wsCompactSol(bk):wsPages.map((p,i)=>wsPage(p,true,WS.heft?i+1:0));
+  const solPrint=compact?solSheets.length:(bk?Math.ceil(solSheets.length/2):solSheets.length);
+  const pages=(WS.heft?1:0)+wsPages.length+solPrint, nH=hefteLoad().length;
+  bar.innerHTML=`<div class="stop"><h2>Arbeitsblätter</h2><button type="button" class="tool print" data-act="print">🖨 Drucken</button><button type="button" class="tool" data-act="save" aria-pressed="${wsUI.mode==='save'}">⭐ Merken</button><button type="button" class="tool" data-act="link">🔗 Link</button><button type="button" class="tool" data-act="list" aria-pressed="${wsUI.mode==='list'}">📂 Gemerkte Hefte${nH?' ('+nH+')':''}</button><button type="button" class="tool" data-act="close">Schließen</button></div>
+    ${wsUI.msg?`<p class="sinfo wsmsg">${esc(wsUI.msg)}</p>`:''}${wsUI.link?`<input id="wsLink" class="linkout" readonly value="${esc(wsUI.link)}" aria-label="Link">`:''}
+    ${wsExtraBar()}
+    <div class="srow"><span class="slab">Im Bus</span>${grp('bus')}</div>
+    <div class="srow"><span class="slab">Rechnen</span>${grp('rechnen')}</div>
+    ${WS.heft?'<p class="sinfo">Übungsheft: mehrere Blätter antippen – die Seiten wechseln sich ab.</p>':''}
+    <div class="srow"><span class="slab">Zahlenraum</span>${[20,50,100].map(n=>btn(WS.goal===n,'bis '+n,'goal:'+n,'style="min-width:70px;justify-content:center"')).join('')}</div>
+    <div class="srow"><span class="slab">Optionen</span><label><input type="checkbox" data-act="sol" ${WS.sol?'checked':''}> Lösungsblatt</label><button type="button" class="tool" data-act="new">🔀 Neue Zahlen</button></div>
+    <div class="srow"><span class="slab">Übungsheft</span>
+      <label><input type="checkbox" data-act="heft" ${WS.heft?'checked':''}> Mini-Übungsheft mit Deckblatt</label>
+      <label><input type="checkbox" data-act="booklet" ${WS.booklet&&WS.heft?'checked':''}> Als Broschüre (A5, gefaltet)</label>
+      ${WS.heft?`<label><input type="checkbox" data-act="compact" ${WS.compact?'checked':''} ${WS.sol?'':'disabled'}> Lösungen kompakt (auf wenigen Seiten)</label>`:''}</div>
+    ${WS.heft?`<div class="srow"><span class="slab">Seiten</span>${[3,5,7,9,11,15].map(n=>btn(WS.pages===n,n,'pages:'+n,'style="min-width:46px;justify-content:center"')).join('')}</div>
+    <p class="sinfo">Übungsseiten ohne Deckblatt${WS.types.length>WS.pages?` (mindestens ${WS.types.length}, eine je gewählte Blatt-Art)`:''}. 3, 7, 11 oder 15 füllen eine Broschüre ohne leere Seiten.</p>`:''}
+    <p class="sinfo">${bk?wsBookletInfo(solPrint):`${pages} Seite${pages===1?'':'n'} · A4 hoch · Beim Drucken „Ränder: keine“ bzw. „Skalierung 100 %“ wählen. Links bleibt ein breiterer Rand zum Lochen.`}</p>`;
+  const main=(WS.heft?[wsDeck()]:[]).concat(wsPages.map((p,i)=>wsPage(p,false,WS.heft?i+1:0)));
+  $('#wsPageSize').textContent=bk?'@media print{@page{size:A4 landscape;margin:0}}':'';
+  $('#spages').classList.toggle('landscape',bk);
+  if(bk){
+    const P=[...main]; while(P.length%4) P.push('<div class="sheet"></div>');
+    const N=P.length, two=(l,r)=>`<div class="swrap"><div class="aland"><div class="a5">${l}</div><div class="a5">${r||''}</div></div></div>`;
+    let out=''; for(let k=0;k<N/4;k++) out+=two(P[N-1-2*k],P[2*k])+two(P[2*k+1],P[N-2-2*k]);
+    if(compact) out+=solSheets.map(h=>`<div class="swrap">${h}</div>`).join('');
+    else for(let k=0;k<solSheets.length;k+=2) out+=two(solSheets[k],solSheets[k+1]);
+    $('#spages').innerHTML=out;
+  } else $('#spages').innerHTML=main.concat(solSheets).map(h=>`<div class="swrap">${h}</div>`).join('');
+  wsFit();
+}
+function wsFit(){ const sp=$('#spages'); if(!sp) return; const w=sp.clientWidth-24, mm=96/25.4; sp.style.setProperty('--f',Math.min(1,w/((sp.classList.contains('landscape')?297:210)*mm)).toFixed(4)); }
+const ART2WS={plus:'einsteigen',minus:'aussteigen',mix:'rechenweg'};
+function openSheets(st){
+  if(st&&st.types) Object.assign(WS,st);
+  else { WS.goal=S.goal; WS.seed=newSeed(); WS.type=ART2WS[S.art]||'einsteigen'; WS.types=[WS.type]; }
+  wsUI={mode:null,msg:'',link:''};
+  $('#settings').open=false; $('#sheets').hidden=false; document.body.style.overflow='hidden';
+  wsNew(); wsRender();
+}
+const TCODE={einsteigen:'e',aussteigen:'a',rechenweg:'r'};
+function heftCode(){
+  const ts=WS.heft?WS.types:[WS.type];
+  return ['1',ts.map(t=>TCODE[t]).join(''),WS.goal,(WS.sol?'l':'')+(WS.heft?'h':'')+(WS.heft&&WS.booklet?'b':''),WS.pages,WS.seed.toString(36)].join('~');
+}
+function heftFrom(code){
+  try{
+    const [v,ts,gl,fl,pg,sd]=String(code).split('~'); if(v!=='1') return null;
+    const types=[...ts].map(c=>Object.keys(TCODE).find(k=>TCODE[k]===c)).filter(Boolean);
+    const goal=+gl, seed=parseInt(sd,36), pages=+pg;
+    if(!types.length||![20,50,100].includes(goal)||!(seed>0)||![3,5,7,9,11,15].includes(pages)||!/^l?h?b?$/.test(fl)) return null;
+    return {type:types[0],types,goal,sol:fl.includes('l'),heft:fl.includes('h'),booklet:fl.includes('b'),pages,seed};
+  }catch(e){ return null; }
+}
+const heftURL=code=>location.origin+location.pathname+'?heft='+code;
+const HKEY='zehnerbus-hefte';
+let wsUI={mode:null,msg:'',link:''};
+function hefteLoad(){ try{ const l=JSON.parse(localStorage.getItem(HKEY)||'[]'); return Array.isArray(l)?l:[]; }catch(e){ return []; } }
+function hefteSave(l){ try{ localStorage.setItem(HKEY,JSON.stringify(l)); return true; }catch(e){ return false; } }
+function wsDefaultName(){
+  const ts=[...new Set(wsPages.map(p=>p.type))], d=new Date();
+  return (WS.heft?'Übungsheft':'Zehnerbus '+WSH[WS.type].title)+(WS.heft&&ts.length===1?' '+WSH[ts[0]].title:'')+' · '+lbl()+' · '+d.getDate()+'.'+(d.getMonth()+1)+'.';
+}
+async function wsCopy(url){
+  wsUI.link=url; let ok=false;
+  try{ await navigator.clipboard.writeText(url); ok=true; }catch(e){}
+  wsUI.msg=ok?'✓ Link kopiert. Er öffnet genau dieses Heft – auf jedem Gerät.':'Link unten markieren und kopieren:';
+  wsRender();
+  if(!ok){ const i=$('#wsLink'); if(i){ try{ i.focus(); i.select(); if(document.execCommand('copy')){ wsUI.msg='✓ Link kopiert. Er öffnet genau dieses Heft – auf jedem Gerät.'; wsRender(); } }catch(e){} } }
+}
+function wsExtraBar(){
+  if(wsUI.mode==='save') return `<div class="srow"><span class="slab">Name</span><input id="wsName" class="wsname" maxlength="60" value="${esc(wsDefaultName())}" aria-label="Name für das Heft"><button type="button" class="tool" data-act="dosave">Merken</button><button type="button" class="tool" data-act="cancel">Abbrechen</button></div>
+    <p class="sinfo">Wird nur auf diesem Gerät gespeichert. Bitte keine vollständigen Kindernamen – z. B. „Gruppe Igel“ reicht.</p>`;
+  if(wsUI.mode==='list'){
+    const l=hefteLoad();
+    return `<div class="hlist">${l.length?l.map((h,i)=>`<div class="hitem"><span><b>${esc(h.name)}</b><small>${esc(h.date||'')}</small></span><button type="button" class="tool" data-act="hopen:${i}">Öffnen</button><button type="button" class="tool" data-act="hcopy:${i}">🔗 Link</button><button type="button" class="tool" data-act="hdel:${i}" aria-label="Löschen">✕</button></div>`).join(''):'<p class="sinfo">Noch keine Hefte gemerkt.</p>'}</div>`;
+  }
+  return '';
+}
+function closeSheets(){ $('#sheets').hidden=true; document.body.style.overflow=''; }
+$('#sbar').addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]'); if(!el) return; const [a,v]=el.dataset.act.split(':');
+  if(a==='print'){ window.print(); return; }
+  if(a==='link'){ wsUI.mode=null; wsCopy(heftURL(heftCode())); return; }
+  if(a==='save'){ wsUI={mode:wsUI.mode==='save'?null:'save',msg:'',link:''}; wsRender(); const i=$('#wsName'); if(i){ i.focus(); i.select(); } return; }
+  if(a==='list'){ wsUI={mode:wsUI.mode==='list'?null:'list',msg:'',link:''}; wsRender(); return; }
+  if(a==='cancel'){ wsUI.mode=null; wsRender(); return; }
+  if(a==='dosave'){ const name=($('#wsName').value||'').trim()||wsDefaultName(); const d=new Date(); const l=hefteLoad();
+    l.unshift({name,code:heftCode(),date:d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear()});
+    wsUI={mode:null,link:'',msg:hefteSave(l.slice(0,100))?`✓ Gemerkt als „${name}“. Zu finden unter „Gemerkte Hefte“.`:'Speichern ging nicht (Speicher voll oder privater Modus).'}; wsRender(); return; }
+  if(a==='hopen'){ const h=hefteLoad()[+v], st=h&&heftFrom(h.code); if(!st){ wsUI.msg='Dieses Heft lässt sich nicht mehr öffnen.'; wsRender(); return; }
+    Object.assign(WS,st); wsNew(); wsUI={mode:null,link:'',msg:`Geöffnet: „${h.name}“`}; wsRender(); $('#spages').scrollTop=0; return; }
+  if(a==='hcopy'){ const h=hefteLoad()[+v]; if(h) wsCopy(heftURL(h.code)); return; }
+  if(a==='hdel'){ const l=hefteLoad(), h=l[+v]; if(!h||!confirm(`„${h.name}“ löschen?`)) return; l.splice(+v,1); hefteSave(l); wsRender(); return; }
+  wsUI={mode:null,msg:'',link:''};
+  if(a==='close'){ closeSheets(); return; }
+  if(a==='sol'){ WS.sol=el.checked; wsRender(); return; }
+  if(a==='booklet'){ WS.booklet=el.checked; if(WS.booklet&&!WS.heft){ WS.heft=true; WS.types=[WS.type]; wsNew(); } wsRender(); return; }
+  if(a==='pages'){ WS.pages=+v; wsNew(); wsRender(); return; }
+  if(a==='compact'){ WS.compact=el.checked; wsRender(); return; }
+  if(a==='heft'){ WS.heft=el.checked; if(WS.heft) WS.types=[WS.type]; else WS.type=WS.types[0]; }
+  else if(a==='type'){
+    if(WS.heft){ const has=WS.types.includes(v); if(has&&WS.types.length===1) return; WS.types=has?WS.types.filter(x=>x!==v):Object.keys(WSH).filter(k=>k===v||WS.types.includes(k)); WS.type=WS.types[0]; }
+    else { WS.type=v; WS.types=[v]; }
+  }
+  else if(a==='goal'){ WS.goal=+v; }
+  else if(a==='new') WS.seed=newSeed();
+  else return;
+  wsNew(); wsRender();
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#sheets').hidden) closeSheets(); });
+$('#sbar').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='wsName'){ e.preventDefault(); const b=document.querySelector('#sbar [data-act=dosave]'); if(b) b.click(); } });
+window.addEventListener('resize',wsFit);
 renderGoal(); renderPanel(); renderDie(null); reset();
+try{ const hc=new URLSearchParams(location.search).get('heft'); const st=hc&&heftFrom(hc); if(st) openSheets(st); }catch(e){}
 })();
 </script>
 </body>
