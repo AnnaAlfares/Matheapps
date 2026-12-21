@@ -217,16 +217,17 @@ main{max-width:1200px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-rig
 const $=s=>document.querySelector(s);
 const NS='http://www.w3.org/2000/svg';
 const KEY='zahlenstrahl-v1';
-const DEF={mode:'zeigen',zr:10,labels:'alle',speak:'tasks',start:0,rnd:false,giv:2}; // zr = Länge des Strahls, start = erste Zahl, rnd = Anfang zufällig
+const DEF={mode:'zeigen',zr:10,labels:'alle',speak:'tasks',start:0,rnd:false,raum:100,giv:2}; // raum = Zahlenraum bei zufälligem Anfang; zr = Länge des Strahls, start = erste Zahl, rnd = Anfang zufällig
 const MODES=[['zeigen','Zahl zeigen'],['welche','Welche Zahl?'],['nachbarn','Nachbarzahlen'],['schaetzen','Schätzen']];
 const LABELS=[['alle','Alle Zahlen'],['fuenfer','Fünfer und Zehner'],['zehner','Nur Zehner'],['ende','Nur Anfang und Ende'],['einige','Nur einige Zahlen']];
-const okLabels=zr=>zr===100?['zehner','ende']:zr===10?['alle','fuenfer','ende','einige']:['alle','fuenfer','zehner','ende','einige'];
+const okLabels=zr=>zr===100?['zehner','ende']:zr<=10?['alle','fuenfer','ende','einige']:['alle','fuenfer','zehner','ende','einige'];
 let S={...DEF};
 try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='object') S={...DEF,...v}; }catch(e){}
 
 /* ---------- Einstellungen per Link (nur für diese Sitzung, wird nicht gespeichert) ---------- */
 const LP=[['spiel','mode',[['zeigen','zeigen'],['welche','welche'],['nachbarn','nachbarn'],['schaetzen','schaetzen']]],
-  ['zr','zr',[['10',10],['20',20],['100',100]]],
+  ['zr','zr',[['5',5],['6',6],['7',7],['8',8],['9',9],['10',10],['20',20],['100',100]]],
+  ['raum','raum',[['10',10],['20',20],['50',50],['100',100]]],
   ['beschriftung','labels',[['alle','alle'],['fuenfer','fuenfer'],['zehner','zehner'],['ende','ende'],['einige','einige']]],
   ['vorgegeben','giv',[['1',1],['2',2],['3',3]]],
   ['vorlesen','speak',[['aus','off'],['aufgaben','tasks'],['alles','all']]]];
@@ -240,9 +241,9 @@ const LINK=(()=>{
   return true;
 })();
 function save(){ if(LINK) return; try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
-function fixLabels(){ if(!okLabels(S.zr).includes(S.labels)) S.labels=S.zr===100?'zehner':'alle'; if(![1,2,3].includes(S.giv)) S.giv=2; }
+function fixLabels(){ if(![10,20,50,100].includes(S.raum)||S.raum<=S.zr) S.raum=100; if(!okLabels(S.zr).includes(S.labels)) S.labels=S.zr===100?'zehner':'alle'; if(![1,2,3].includes(S.giv)) S.giv=2; }
 fixLabels();
-const linkURL=()=>location.origin+location.pathname+'?'+LP.map(([p,k,o])=>p+'='+o.find(x=>x[1]===S[k])[0]).join('&')+(S.rnd?'&anfang=zufall':S.start?'&anfang='+S.start:'');
+const linkURL=()=>location.origin+location.pathname+'?'+LP.map(([p,k,o])=>p+'='+o.find(x=>x[1]===S[k])[0]).join('&')+(S.rnd?'&raum='+S.raum+'&anfang=zufall':S.start?'&anfang='+S.start:'');
 
 /* ---------- Vorlesen (nach docs/vorlesen-baustein.js). Nie die Lösung vorlesen. ---------- */
 const synth=window.speechSynthesis||null; let voice=null, lastSaid='', woke=false;
@@ -276,7 +277,7 @@ function pickGiv(t){
 }
 function newTask(){
   tries=0; solved=false; typed={a:'',b:''}; active='a'; showHops=null; hintTick=null; marker=null;
-  lo=S.rnd?Math.floor(Math.random()*(Math.max(1,100-S.zr)+1)):S.start; if(S.rnd) bag=[];
+  lo=S.rnd?Math.floor(Math.random()*(S.raum-S.zr+1)):S.start; if(S.rnd) bag=[];
   const m=max(); const einige=isEinige();
   // „Welche Zahl?“ mit „Nur einige Zahlen“: der Pfeil darf auch auf Anfang oder Ende zeigen (Kinder finden den Anfang selbst)
   let t=einige&&S.mode==='welche'?fromBag(lo,m):fromBag(lo+1,m-1);
@@ -503,7 +504,7 @@ function renderPanel(){
   if(LINK){ const n=document.createElement('p'); n.className='linknote'; n.innerHTML='Diese Einstellungen kommen aus einem Link und werden nicht gespeichert. <a href="./">Eigene Einstellungen öffnen</a>'; p.appendChild(n); }
   seg(p,'Spielart','mode',MODES);
   hint(p,'Zahl zeigen: Zahl auf dem Strahl antippen, mit ◀ ▶ genau einstellen. Welche Zahl?: Der Pfeil zeigt auf eine Zahl. Nachbarzahlen: Zahl davor und danach. Schätzen: Nur Anfang und Ende sind beschriftet.');
-  seg(p,'Länge des Strahls','zr',[[10,'10'],[20,'20'],[100,'100']]);
+  seg(p,'Länge des Strahls','zr',[[5,'5'],[6,'6'],[7,'7'],[8,'8'],[9,'9'],[10,'10'],[20,'20'],[100,'100']]);
   h2(p,'Anfang des Strahls');
   const ar=document.createElement('div'); ar.className='row';
   const mk=(t,fn,on,lab)=>{ const b=document.createElement('button'); b.type='button'; b.className='tool'; b.textContent=t; if(on!=null) b.setAttribute('aria-pressed',on); if(lab) b.setAttribute('aria-label',lab); b.onclick=fn; ar.appendChild(b); return b; };
@@ -513,7 +514,8 @@ function renderPanel(){
   [0,10,20,50].forEach(n=>mk(String(n),()=>setStart(n),!S.rnd&&S.start===n));
   mk('zufällig',()=>{ S.rnd=!S.rnd; save(); renderZR(); renderPanel(); bag=[]; newTask(); },S.rnd);
   p.appendChild(ar);
-  hint(p,S.rnd?`Jede Aufgabe zeigt einen anderen Ausschnitt mit ${S.zr} Schritten (zwischen 0 und 100).`:`Der Strahl zeigt ${S.start} bis ${S.start+S.zr}. Er muss nicht bei 0 anfangen – z. B. 10 bis 20 oder 46 bis 56.`);
+  if(S.rnd){ seg(p,'Zahlenraum','raum',[[10,'bis 10'],[20,'bis 20'],[50,'bis 50'],[100,'bis 100']].filter(([v])=>v>S.zr||v===100)); }
+  hint(p,S.rnd?`Jede Aufgabe zeigt einen anderen Ausschnitt mit ${S.zr} Schritten (zwischen 0 und ${S.raum}).`:`Der Strahl zeigt ${S.start} bis ${S.start+S.zr}. Er muss nicht bei 0 anfangen – z. B. 10 bis 20 oder 46 bis 56.`);
   seg(p,'Beschriftung','labels',LABELS.filter(([v])=>okLabels(S.zr).includes(v)));
   if(isEinige()){ hint(p,'Nur ein paar Zahlen stehen am Strahl, auch der Anfang fehlt. Die Kinder zählen von einer bekannten Zahl aus weiter.'); seg(p,'Vorgegebene Zahlen','giv',[[1,'1'],[2,'2'],[3,'3']]); }
   else hint(p,S.mode==='schaetzen'?'Beim Schätzen sind immer nur Anfang und Ende beschriftet.':'Fünfer- und Zehnerstriche sind länger. Bis 100 gibt es eine Lupe für den Zehnerabschnitt.');
@@ -572,17 +574,17 @@ function wsGen(t){
       a.forEach(v=>{ if(g.length<WS.giv&&!g.includes(v)) g.push(v); });
       g.sort((x,y)=>x-y);
       const rest=range(lo,hi).filter(v=>!g.includes(v));
-      const tg=len===10?rest:[lo,...shuf(rest.filter(v=>v!==lo&&v!==hi)).slice(0,4)].sort((x,y)=>x-y);
+      const tg=len<=10?rest:[lo,...shuf(rest.filter(v=>v!==lo&&v!==hi)).slice(0,4)].sort((x,y)=>x-y);
       return {lo,hi,giv:g,tg,ex:i===0}; });
   }
   if(t==='eintragen'){
     return Array.from({length:nStrips},(_,i)=>{ const lo=wsLo(), hi=lo+len;
       let c=range(lo+1,hi-1).filter(v=>WS.labels==='alle'||!labRule(v,lo,hi)); if(len===100) c=c.filter(v=>v%5===0); if(!c.length) c=range(lo+1,hi-1);
-      return {lo,hi,tg:pickFew(c,len===10?3:4,len===100?4:0),ex:i===0}; });
+      return {lo,hi,tg:pickFew(c,len<=10?3:4,len===100?4:0),ex:i===0}; });
   }
   if(t==='pfeile'){
     return Array.from({length:nStrips},(_,i)=>{ const lo=wsLo(), hi=lo+len;
-      return {lo,hi,tg:pickFew(range(lo+1,hi-1),3,len===100?6:1),ex:i===0}; });
+      return {lo,hi,tg:pickFew(range(lo+1,hi-1),3,len===100?6:len===5?0:1),ex:i===0}; });
   }
   if(t==='schaetzen'){
     return Array.from({length:5},(_,i)=>{ const lo=wsLo(), hi=lo+len; let c=range(lo+2,hi-2); if(len===100) c=c.filter(v=>v%10);
@@ -593,19 +595,19 @@ function wsGen(t){
     return {lo,hi,help:!WS.rnd,items:shuf(pickFew(range(lo+1,hi-1),12)).map((n,i)=>({n,ex:i===0}))};
   }
   if(t==='weiter'){
-    const A=WS.rnd?0:WS.start, B=WS.rnd?wsZR():WS.start+len, L=10;
+    const A=WS.rnd?0:WS.start, B=WS.rnd?wsZR():WS.start+len, L=Math.min(10,len);
     return Array.from({length:6},(_,i)=>{ const a=A+wrnd(Math.max(0,B-A-L)+1), back=i%2===1, idx=range(0,L);
       const giv=new Set(back?[L]:[0]); shuf(idx.filter(k=>!giv.has(k))).slice(0,2).forEach(k=>giv.add(k));
       return {lo:a,hi:a+L,giv:[...giv].map(k=>a+k),back,ex:i===0}; });
   }
   // Hüpfen: plus und minus, bei Länge ≥ 20 möglichst oft über einen Zehner
-  const A=WS.rnd?0:WS.start, B=WS.rnd?wsZR():WS.start+len, maxJ=len===10?5:9;
+  const A=WS.rnd?0:WS.start, B=WS.rnd?wsZR():WS.start+len, maxJ=len===10?5:len<10?Math.min(5,len-2):9;
   return Array.from({length:6},(_,i)=>{
     let s,j,op,tg,tries=0;
     do{ op=wsRand()<.5?'+':'−'; j=1+wrnd(maxJ); s=A+wrnd(B-A+1); tg=op==='+'?s+j:s-j; tries++; }
     while((tg<A||tg>B||(len>10&&tries<40&&i%2===0&&Math.floor(s/10)===Math.floor(tg/10)))&&tries<200);
     if(tg<A||tg>B){ op='+'; j=1; s=A; tg=A+1; }
-    const segLen=len===10?10:20, lo=len===10?(WS.rnd?Math.max(A,Math.min(B-10,Math.floor(Math.min(s,tg)/5)*5)):A):Math.max(A,Math.min(B-segLen,Math.floor(Math.min(s,tg)/10)*10));
+    const segLen=len<=10?len:20, lo=len<10?Math.max(A,Math.min(B-len,Math.min(s,tg)-wrnd(len-j+1))):len===10?(WS.rnd?Math.max(A,Math.min(B-10,Math.floor(Math.min(s,tg)/5)*5)):A):Math.max(A,Math.min(B-segLen,Math.floor(Math.min(s,tg)/10)*10));
     return {s,j,op,tg,lo,hi:lo+segLen,ex:i===0};
   });
 }
@@ -691,13 +693,13 @@ function wsNew(){
 }
 /* Kompakte Lösungen: pro Heftseite ein Block, in Spalten gepackt (Höhen in mm geschätzt) */
 function wsCompactSol(land){
-  const W=land?297:210, H=land?210:297, cols=land?4:3, gap=5, colW=(W-28-(cols-1)*gap)/cols, avail=H-22-24-10;
+  const W=land?297:210, H=land?210:297, cols=land?4:3, gap=5, colW=(W-28-(cols-1)*gap)/cols, avail=H-22-24-20; // Kopf, Fuß und Sicherheitsabstand (Spalten beginnen erst bei ca. 33 mm)
   const blocks=wsPages.map((pg,i)=>{
     const t=pg.type, d=pg.d, title=`<div class="cbt">Seite ${i+1} · ${WSH[t].title}</div>`;
     const lines=arr=>`<div class="cbl">${arr.map(x=>`<span>${x}</span>`).join('')}</div>`;
     if(t==='eintragen') return {h:7.5+d.length*4.6,html:title+lines(d.map((s,k)=>(s.ex?'★ ':(k)+') ')+s.tg.join(' · ')))};
     if(t==='pfeile'||t==='schaetzen'){ const mini=d.map((s,k)=>`<div class="cbs"><span>${s.ex?'★':k+')'}</span>${sP({lo:s.lo,hi:s.hi,w:colW-6,top:10,empty:t==='schaetzen',lab:v=>v===s.lo||v===s.hi||(t!=='schaetzen'&&WS.len<100&&v%10===0),arrows:s.tg.map(v=>({v,txt:v,cls:'sol'}))})}</div>`).join('');
-      return {h:7.5+d.length*19,html:title+mini}; }
+      return {h:7.5+d.length*(WS.len<=10?26:19),html:title+mini}; }
     if(t==='nachbarn') return {h:7.5+Math.ceil(d.items.length/2)*4.6,html:title+`<div class="cbb">${d.items.map(it=>`<span>${it.ex?'★ ':''}${it.n-1} <b>${it.n}</b> ${it.n+1}</span>`).join('')}</div>`};
     if(t==='weiter') return {h:7.5+d.length*4.4,html:title+`<div class="cbl small">${d.map(s=>`<span>${s.ex?'★ ':''}${range(s.lo,s.hi).join(' ')}</span>`).join('')}</div>`};
     return {h:7.5+Math.ceil(d.length/2)*4.6,html:title+`<div class="cbb">${d.map(s=>`<span>${s.ex?'★ ':''}${s.s} ${s.op} ${s.j} = <b>${s.tg}</b></span>`).join('')}</div>`};
@@ -718,7 +720,7 @@ function wsBookletInfo(solPrint){
     +(solS?` Lösungen: Druckseite ${sides+1}${solS>1?'–'+(sides+solS):''} (einseitig, im Druckdialog nur diese Seiten wählen).`:'')
     +' Falls die Rückseiten auf dem Kopf stehen: die andere Wende-Richtung wählen.';
 }
-const okLab=len=>len===100?['zehner','ende']:len===10?['alle','fuenfer','ende','einige']:['alle','fuenfer','zehner','ende','einige'];
+const okLab=len=>len===100?['zehner','ende']:len<=10?['alle','fuenfer','ende','einige']:['alle','fuenfer','zehner','ende','einige'];
 function wsRender(){
   const bar=$('#sbar');
   const btn=(on,label,act,extra='')=>`<button type="button" class="tool" aria-pressed="${on}" data-act="${act}" ${extra}>${label}</button>`;
@@ -734,9 +736,9 @@ function wsRender(){
     <div class="srow"><span class="slab">Am Strahl</span>${grp('strahl')}</div>
     <div class="srow"><span class="slab">Zählen</span>${grp('zaehlen')}</div>
     ${WS.heft?'<p class="sinfo">Übungsheft: mehrere Blätter antippen – die Seiten wechseln sich ab.</p>':''}
-    <div class="srow"><span class="slab">Länge</span>${[10,20,100].map(n=>btn(WS.len===n,n,'len:'+n,'style="min-width:52px;justify-content:center"')).join('')}</div>
+    <div class="srow"><span class="slab">Länge</span>${[5,6,7,8,9,10,20,100].map(n=>btn(WS.len===n,n,'len:'+n,'style="min-width:52px;justify-content:center"')).join('')}</div>
     <div class="srow"><span class="slab">Anfang</span>${btn(false,'−','start:'+(WS.start-1),'aria-label="Anfang eins kleiner"')}<b style="min-width:44px;text-align:center;font-size:1.2rem">${WS.rnd?'?':WS.start}</b>${btn(false,'+','start:'+(WS.start+1),'aria-label="Anfang eins größer"')}${[0,10,20,50].map(n=>btn(!WS.rnd&&WS.start===n,n,'start:'+n)).join('')}${btn(WS.rnd,'zufällig','rnd')}</div>
-    ${WS.rnd&&WS.len<100?`<div class="srow"><span class="slab">Zahlenraum</span>${[20,50,100].filter(n=>n>WS.len).map(n=>btn(wsZR()===n,'bis '+n,'zr:'+n)).join('')}</div>`:''}
+    ${WS.rnd&&WS.len<100?`<div class="srow"><span class="slab">Zahlenraum</span>${[10,20,50,100].filter(n=>n>WS.len).map(n=>btn(wsZR()===n,'bis '+n,'zr:'+n)).join('')}</div>`:''}
     <p class="sinfo">${WS.rnd?`Jeder Strahl zeigt einen anderen Ausschnitt mit ${WS.len} Schritten (zwischen 0 und ${wsZR()}).`:`Strahl von ${WS.start} bis ${WS.start+WS.len}.`}</p>
     <div class="srow"><span class="slab">Beschriftung</span>${[['alle','Alle Zahlen'],['fuenfer','Fünfer und Zehner'],['zehner','Nur Zehner'],['ende','Nur Anfang und Ende'],['einige','Nur einige Zahlen']].filter(([v])=>okLab(WS.len).includes(v)).map(([v,t])=>btn(WS.labels===v,t,'lab:'+v)).join('')}</div>
     ${WS.labels==='einige'?`<div class="srow"><span class="slab">Vorgegebene Zahlen</span>${[1,2,3].map(n=>btn(WS.giv===n,n,'giv:'+n,'style="min-width:52px;justify-content:center"')).join('')}</div><p class="sinfo">Jeder Strahl bekommt andere vorgegebene Zahlen. Gilt beim Blatt „Zahlen eintragen“${(WS.heft?WS.types:[WS.type]).some(k=>k!=='eintragen')?'; die anderen Blätter zeigen alle Zahlen':''}.</p>`:''}
@@ -765,7 +767,7 @@ function wsFit(){ const sp=$('#spages'); if(!sp) return; const w=sp.clientWidth-
 const MODE2WS={zeigen:'pfeile',welche:'eintragen',nachbarn:'nachbarn',schaetzen:'schaetzen'};
 function openSheets(st){
   if(st&&st.types) Object.assign(WS,st);
-  else { WS.len=S.zr; WS.start=S.start; WS.rnd=!!S.rnd; WS.labels=okLab(S.zr).includes(S.labels)?S.labels:(S.zr===100?'zehner':'alle'); WS.zr=100; WS.giv=[1,2,3].includes(S.giv)?S.giv:2; WS.seed=newSeed(); WS.type=MODE2WS[S.mode]||'eintragen'; WS.types=[WS.type]; }
+  else { WS.len=S.zr; WS.start=S.start; WS.rnd=!!S.rnd; WS.labels=okLab(S.zr).includes(S.labels)?S.labels:(S.zr===100?'zehner':'alle'); WS.zr=S.rnd&&S.raum>S.zr?S.raum:100; WS.giv=[1,2,3].includes(S.giv)?S.giv:2; WS.seed=newSeed(); WS.type=MODE2WS[S.mode]||'eintragen'; WS.types=[WS.type]; }
   wsUI={mode:null,msg:'',link:''};
   $('#settings').open=false; $('#sheets').hidden=false; document.body.style.overflow='hidden';
   wsNew(); wsRender();
@@ -780,8 +782,8 @@ function heftFrom(code){
     const [v,ts,ls,lb,fl,pg,sd]=String(code).split('~'); if(v!=='1') return null;
     const types=[...ts].map(c=>Object.keys(TCODE).find(k=>TCODE[k]===c)).filter(Boolean);
     const [len,st]=ls.split('.'), L=+len, labels=Object.keys(LCODE).find(k=>LCODE[k]===lb[0]), seed=parseInt(sd,36), pages=+pg;
-    const giv=labels==='einige'?+lb.slice(1):2, zr=/^r(20|50)$/.test(st)?+st.slice(1):100;
-    if(!types.length||![10,20,100].includes(L)||!labels||!okLab(L).includes(labels)||lb.length!==(labels==='einige'?2:1)||![1,2,3].includes(giv)||(st[0]==='r'&&st!=='r'&&zr<=L)||(st[0]==='r'&&st!=='r'&&zr===100)||!(seed>0)||![3,5,7,9,11,15].includes(pages)) return null;
+    const giv=labels==='einige'?+lb.slice(1):2, zr=/^r(10|20|50)$/.test(st)?+st.slice(1):100;
+    if(!types.length||![5,6,7,8,9,10,20,100].includes(L)||!labels||!okLab(L).includes(labels)||lb.length!==(labels==='einige'?2:1)||![1,2,3].includes(giv)||(st[0]==='r'&&st!=='r'&&zr<=L)||(st[0]==='r'&&st!=='r'&&zr===100)||!(seed>0)||![3,5,7,9,11,15].includes(pages)) return null;
     const start=st[0]==='r'?0:Math.max(0,Math.min(900,parseInt(st,10)||0));
     return {type:types[0],types,len:L,start,rnd:st[0]==='r',zr,giv,labels,sol:fl.includes('l'),heft:fl.includes('h'),booklet:fl.includes('b'),pages,seed};
   }catch(e){ return null; }
