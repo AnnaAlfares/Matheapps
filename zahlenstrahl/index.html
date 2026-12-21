@@ -217,15 +217,16 @@ main{max-width:1200px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-rig
 const $=s=>document.querySelector(s);
 const NS='http://www.w3.org/2000/svg';
 const KEY='zahlenstrahl-v1';
-const DEF={mode:'zeigen',zr:10,labels:'alle',speak:'tasks',start:0,rnd:false,raum:100,giv:2}; // raum = Zahlenraum bei zufälligem Anfang; zr = Länge des Strahls, start = erste Zahl, rnd = Anfang zufällig
-const MODES=[['zeigen','Zahl zeigen'],['welche','Welche Zahl?'],['nachbarn','Nachbarzahlen'],['schaetzen','Schätzen']];
+const DEF={mode:'zeigen',zr:10,labels:'alle',speak:'tasks',start:0,rnd:false,raum:100,giv:2,gaps:3}; // raum = Zahlenraum bei zufälligem Anfang; zr = Länge des Strahls, start = erste Zahl, rnd = Anfang zufällig
+const MODES=[['zeigen','Zahl zeigen'],['welche','Welche Zahl?'],['nachbarn','Nachbarzahlen'],['schaetzen','Schätzen'],['luecken','Lücken füllen']];
 const LABELS=[['alle','Alle Zahlen'],['fuenfer','Fünfer und Zehner'],['zehner','Nur Zehner'],['ende','Nur Anfang und Ende'],['einige','Nur einige Zahlen']];
 const okLabels=zr=>zr===100?['zehner','ende']:zr<=10?['alle','fuenfer','ende','einige']:['alle','fuenfer','zehner','ende','einige'];
 let S={...DEF};
 try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='object') S={...DEF,...v}; }catch(e){}
 
 /* ---------- Einstellungen per Link (nur für diese Sitzung, wird nicht gespeichert) ---------- */
-const LP=[['spiel','mode',[['zeigen','zeigen'],['welche','welche'],['nachbarn','nachbarn'],['schaetzen','schaetzen']]],
+const LP=[['spiel','mode',[['zeigen','zeigen'],['welche','welche'],['nachbarn','nachbarn'],['schaetzen','schaetzen'],['luecken','luecken']]],
+  ['luecken','gaps',[['2',2],['3',3],['4',4],['5',5],['alle','alle']]],
   ['zr','zr',[['5',5],['6',6],['7',7],['8',8],['9',9],['10',10],['20',20],['100',100]]],
   ['raum','raum',[['10',10],['20',20],['50',50],['100',100]]],
   ['beschriftung','labels',[['alle','alle'],['fuenfer','fuenfer'],['zehner','zehner'],['ende','ende'],['einige','einige']]],
@@ -241,7 +242,7 @@ const LINK=(()=>{
   return true;
 })();
 function save(){ if(LINK) return; try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
-function fixLabels(){ if(![10,20,50,100].includes(S.raum)||S.raum<=S.zr) S.raum=100; if(!okLabels(S.zr).includes(S.labels)) S.labels=S.zr===100?'zehner':'alle'; if(![1,2,3].includes(S.giv)) S.giv=2; }
+function fixLabels(){ if(![10,20,50,100].includes(S.raum)||S.raum<=S.zr) S.raum=100; if(!okLabels(S.zr).includes(S.labels)) S.labels=S.zr===100?'zehner':'alle'; if(![1,2,3].includes(S.giv)) S.giv=2; if(![2,3,4,5,'alle'].includes(S.gaps)) S.gaps=3; }
 fixLabels();
 const linkURL=()=>location.origin+location.pathname+'?'+LP.map(([p,k,o])=>p+'='+o.find(x=>x[1]===S[k])[0]).join('&')+(S.rnd?'&raum='+S.raum+'&anfang=zufall':S.start?'&anfang='+S.start:'');
 
@@ -258,7 +259,7 @@ function say(t,force){
 }
 
 /* ---------- Aufgaben ---------- */
-let task=null, marker=null, tries=0, solved=false, typed={a:'',b:''}, active='a', bag=[], showHops=null, hintTick=null, lupeBase=null;
+let task=null, marker=null, tries=0, solved=false, typed={a:'',b:''}, active='a', bag=[], showHops=null, hintTick=null, lupeBase=null, gx=null;
 let lo=0; const max=()=>lo+S.zr; // hi
 function fromBag(lo,hi){
   if(!bag.length||bag.lo!==lo||bag.hi!==hi){ const a=[]; for(let v=lo;v<=hi;v++) a.push(v); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } bag=a; bag.lo=lo; bag.hi=hi; }
@@ -275,17 +276,32 @@ function pickGiv(t){
   a.forEach(v=>{ if(g.length<n&&!g.includes(v)) g.push(v); });
   return g.sort((x,y)=>x-y);
 }
+// Lücken füllen: Stellen der Kästchen. Nicht die vorgegebenen Zahlen; sonst nur beschriftete Zahlen (der Anfang bleibt stehen).
+// Länge 100: nur Zehner/Fünfer, höchstens 5; Länge 20: höchstens 8. Möglichst nicht nebeneinander.
+function pickGaps(giv){
+  const len=S.zr, ein=isEinige(), c=[];
+  for(let v=lo;v<=max();v++){ if(giv.includes(v)) continue; if(ein||(v!==lo&&isLabeled(v))) c.push(v); }
+  const pool=len===100?c.filter(v=>v%5===0):c, cap=len===100?5:len===20?8:99;
+  const n=Math.min(S.gaps==='alle'?cap:S.gaps,cap,pool.length);
+  const a=[...pool]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  if(len===100) a.sort((x,y)=>(x%10?1:0)-(y%10?1:0)); // Zehner zuerst
+  const g=[]; a.forEach(v=>{ if(g.length<n&&!g.some(x=>Math.abs(x-v)<2)) g.push(v); });
+  a.forEach(v=>{ if(g.length<n&&!g.includes(v)) g.push(v); });
+  return g.sort((x,y)=>x-y);
+}
+const gapSet=()=>new Set(task&&task.gaps||[]);
 function newTask(){
   tries=0; solved=false; typed={a:'',b:''}; active='a'; showHops=null; hintTick=null; marker=null;
   lo=S.rnd?Math.floor(Math.random()*(S.raum-S.zr+1)):S.start; if(S.rnd) bag=[];
   const m=max(); const einige=isEinige();
   // „Welche Zahl?“ mit „Nur einige Zahlen“: der Pfeil darf auch auf Anfang oder Ende zeigen (Kinder finden den Anfang selbst)
-  let t=einige&&S.mode==='welche'?fromBag(lo,m):fromBag(lo+1,m-1);
+  let t=S.mode==='luecken'?null:einige&&S.mode==='welche'?fromBag(lo,m):fromBag(lo+1,m-1);
   // „Welche Zahl?“: nicht auf eine beschriftete Zahl zeigen (außer wenn alle beschriftet sind – dann wird das Schild versteckt)
   if(S.mode==='welche'&&S.labels!=='alle'&&!einige){ for(let k=0;k<20&&isLabeled(t);k++) t=fromBag(lo+1,m-1); }
   task={mode:S.mode,t,giv:einige?pickGiv(t):[]};
-  lupeBase=S.zr===100&&S.mode!=='zeigen'&&S.mode!=='schaetzen'?lupeAt(t):null;
-  const txt={zeigen:`Zeig die ${t}!`,schaetzen:`Wo ungefähr liegt die ${t}?`,welche:'Welche Zahl ist hier?',nachbarn:`Welche Zahlen sind die Nachbarn der ${t}?`}[S.mode];
+  if(S.mode==='luecken'){ task.gaps=pickGaps(task.giv); gx={typed:{},ok:new Set(),bad:new Set(),rev:new Set(),act:task.gaps[0]}; }
+  lupeBase=S.zr===100&&S.mode!=='zeigen'&&S.mode!=='schaetzen'&&S.mode!=='luecken'?lupeAt(t):null;
+  const txt={zeigen:`Zeig die ${t}!`,schaetzen:`Wo ungefähr liegt die ${t}?`,welche:'Welche Zahl ist hier?',nachbarn:`Welche Zahlen sind die Nachbarn der ${t}?`,luecken:task&&task.gaps&&task.gaps.length===1?'Welche Zahl fehlt?':'Welche Zahlen fehlen?'}[S.mode];
   $('#taskText').textContent=txt; setMsg('',''); render(); say(txt);
 }
 function setMsg(t,cls){ const m=$('#msg'); m.textContent=t; m.className='msg'+(cls?' '+cls:''); }
@@ -295,7 +311,16 @@ function feedback(t,cls){ setMsg(t,cls); if(S.speak==='all') say(t); else lastSa
 function el(n,a,txt){ const e=document.createElementNS(NS,n); for(const k in a) e.setAttribute(k,a[k]); if(txt!=null) e.textContent=txt; return e; }
 const geo={};
 function drawLine(svg,from,to,opts){
-  const W=Math.max(300,svg.parentNode.clientWidth), H=opts.h, pad=Math.max(22,Math.min(40,W*.04)), step=(W-2*pad)/(to-from), y=opts.y;
+  const W=Math.max(300,svg.parentNode.clientWidth), pad=Math.max(22,Math.min(40,W*.04)), step=(W-2*pad)/(to-from), y=opts.y; let H=opts.h;
+  // Kästchen (Lücken füllen) unter den Zahlen; wo sie sich berühren würden, in weitere Reihen
+  let gapL=null, bw=0, bh=46, boxTop=0;
+  if(opts.gaps&&opts.gaps.length){
+    bw=Math.max(46,String(to).length*17+16); boxTop=y+20+opts.fs+(opts.stagger?opts.fs+3:0)+12;
+    const ends=[]; gapL=opts.gaps.map(b=>{ const x=Math.max(bw/2+2,Math.min(W-bw/2-2,pad+(b.v-from)*step)); let r=0;
+      while(r<3&&ends[r]!=null&&x-bw/2<ends[r]+6) r++; if(r>2) r=ends.map((e,i)=>[e,i]).sort((a,b)=>a[0]-b[0])[0][1];
+      ends[r]=x+bw/2; return {...b,x,r}; });
+    H=boxTop+ends.length*(bh+6)+2;
+  }
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML='';
   const X=v=>pad+(v-from)*step; geo[svg.id]={from,to,pad,step,W,X};
   const css=getComputedStyle(document.documentElement), c=k=>css.getPropertyValue(k).trim();
@@ -307,7 +332,7 @@ function drawLine(svg,from,to,opts){
   for(let v=from;v<=to;v++){
     const big=v%10===0, mid=v%5===0, len=big?18:mid?13:(small?5:9);
     svg.appendChild(el('line',{x1:X(v),y1:y-len,x2:X(v),y2:y+len,stroke:c('--ink'),'stroke-width':big?3:mid?2.4:(small?1:1.6)}));
-    if((isLabeled(v)||opts.alsoLabel===v)&&opts.hideLabel!==v) cand.push(v);
+    if((isLabeled(v)||opts.alsoLabel===v)&&opts.hideLabel!==v&&!(opts.hide&&opts.hide.has(v))) cand.push(v);
   }
   // Beschriftung ohne Überlappung: markierte Zahl > Anfang/Ende > Zehner > Fünfer > Rest.
   // Bei sehr engem Strahl (alle Zahlen, Handy) abwechselnd in zwei Zeilen.
@@ -319,6 +344,16 @@ function drawLine(svg,from,to,opts){
     rows[r].push([x-w/2,x+w/2]);
     const big=v%10===0||v===opts.alsoLabel;
     svg.appendChild(el('text',{x,y:y+20+fs+(r?fs+3:0),'text-anchor':'middle','font-size':fs,'font-weight':big?700:400,fill:opts.alsoLabel===v?c('--ok'):c('--ink'),'font-family':'Andika,sans-serif'},v));
+  });
+  if(gapL) gapL.forEach((b,k)=>{
+    const top=boxTop+b.r*(bh+6), col=b.st==='ok'?c('--ok'):b.st==='bad'||b.st==='rev'?c('--hint'):c('--muted');
+    const gE=el('g',{'data-g':b.v,role:'button','aria-label':'Kästchen '+(k+1)+(b.txt?': '+b.txt:', leer')});
+    gE.style.cursor='pointer';
+    gE.appendChild(el('line',{x1:X(b.v),y1:y+20,x2:X(b.v),y2:top,stroke:c('--muted'),'stroke-width':1.5,'stroke-dasharray':'3 3'}));
+    if(b.act) gE.appendChild(el('rect',{x:b.x-bw/2-4,y:top-4,width:bw+8,height:bh+8,rx:14,fill:'none',stroke:c('--mark'),'stroke-width':4}));
+    gE.appendChild(el('rect',{x:b.x-bw/2,y:top,width:bw,height:bh,rx:10,fill:c('--paper'),stroke:b.act&&!b.st?c('--mark-edge'):col,'stroke-width':3}));
+    gE.appendChild(el('text',{x:b.x,y:top+bh/2+1,'text-anchor':'middle','dominant-baseline':'central','font-size':26,'font-weight':700,fill:b.st==='ok'?c('--ok'):b.st==='rev'?c('--hint'):c('--ink'),'font-family':'Andika,sans-serif'},b.txt||''));
+    svg.appendChild(gE);
   });
   return {X,c,y};
 }
@@ -361,6 +396,7 @@ function render(){
   if(mode==='welche'&&!solved) opts.hideLabel=t;
   if(solved) opts.alsoLabel=t;
   if(mode==='nachbarn') opts.alsoLabel=t;
+  if(mode==='luecken'){ opts.hide=gapSet(); opts.gaps=task.gaps.map(v=>({v,txt:gx.typed[v]||'',st:gx.rev.has(v)?'rev':solved||gx.ok.has(v)?'ok':gx.bad.has(v)&&!gx.typed[v]?'bad':'',act:!solved&&gx.act===v&&!gx.ok.has(v)&&!gx.rev.has(v)})); }
   const g=drawLine(svg,lo,m,opts);
   if(hintTick!=null) svg.appendChild(el('circle',{cx:g.X(hintTick),cy:g.y,r:12,fill:'none',stroke:g.c('--hint'),'stroke-width':3}));
   if(mode==='welche'&&!solved) arrowSVG(svg,t,g);
@@ -396,6 +432,7 @@ function renderControls(){
     if(mode==='zeigen') B('▶','nudge',()=>nudge(1),marker==null,'Eins nach rechts');
     return;
   }
+  if(mode==='luecken'){ kp.hidden=false; B('Prüfen','big',check); return; }
   ans.hidden=false; kp.hidden=false;
   const cell=k=>`<button type="button" class="cell${active===k?' act':''}" data-k="${k}" aria-label="${k==='a'?'Zahl davor':'Zahl danach'}">${typed[k]||''}</button>`;
   ans.innerHTML=mode==='nachbarn'?`${cell('a')}<span class="given">${task.t}</span>${cell('b')}`:cell('a');
@@ -416,7 +453,7 @@ function pick(svgId,e){
 }
 ['svg','svgL'].forEach(id=>{
   const s=$('#'+id); let down=false;
-  s.addEventListener('pointerdown',e=>{ down=true; try{ s.setPointerCapture(e.pointerId); }catch(_){} pick(id,e); });
+  s.addEventListener('pointerdown',e=>{ const gt=e.target.closest&&e.target.closest('[data-g]'); if(gt&&task&&task.mode==='luecken'){ pickGap(+gt.dataset.g); return; } down=true; try{ s.setPointerCapture(e.pointerId); }catch(_){} pick(id,e); });
   s.addEventListener('pointermove',e=>{ if(down) pick(id,e); });
   ['pointerup','pointercancel'].forEach(ev=>s.addEventListener(ev,()=>{ down=false; }));
 });
@@ -424,6 +461,10 @@ function pick(svgId,e){
 /* ---------- Prüfen ---------- */
 const dirWord=(from,to)=>to>from?'weiter rechts':'weiter links';
 function nearestLabeled(t){ for(let d=1;d<=S.zr;d++){ for(const v of [t-d,t+d]) if(v>=lo&&v<=max()&&isLabeled(v)&&v!==t) return v; } return isEinige()&&task&&task.giv.length?task.giv[0]:lo; }
+// Lücken füllen: nächste bekannte Zahl (am Strahl beschriftet oder schon richtig eingetragen)
+function nearestKnown(w){ const known=v=>v>=lo&&v<=max()&&((!task.gaps.includes(v)&&isLabeled(v))||gx.ok.has(v)); for(let d=1;d<=S.zr;d++){ for(const v of [w-d,w+d]) if(known(v)) return v; } return lo; }
+function pickGap(v){ if(!task||solved||gx.ok.has(v)) return; gx.act=v; render(); }
+function nextEmptyGap(a){ const g=task.gaps, i=g.indexOf(a); for(let k=1;k<g.length;k++){ const n=g[(i+k)%g.length]; if(!gx.ok.has(n)&&!gx.typed[n]) return n; } return null; }
 function check(){
   const mode=task.mode, t=task.t;
   if(mode==='zeigen'){
@@ -448,6 +489,18 @@ function check(){
     if(tries===1){ hintTick=nearestLabeled(t); typed.a=''; render(); nope(); feedback(`Noch nicht. Tipp: Schau auf die ${hintTick} und zähl ${hintTick>t?'zurück':'weiter'}.`,'hint'); return; }
     const s=hintTick!=null?hintTick:nearestLabeled(t); showHops=[[s,t,true]]; solved=true; render(); feedback(`Von der ${s} aus gezählt: Das ist die ${t}.`,'hint'); return;
   }
+  if(mode==='luecken'){
+    const open=task.gaps.filter(v=>!gx.ok.has(v)), empty=open.filter(v=>!gx.typed[v]);
+    if(empty.length){ gx.act=empty[0]; render(); feedback(empty.length===task.gaps.length?'Schreib zuerst Zahlen in die Kästchen.':'Schreib in jedes Kästchen eine Zahl.','hint'); return; }
+    const wrong=open.filter(v=>+gx.typed[v]!==v);
+    open.forEach(v=>{ if(+gx.typed[v]===v){ gx.ok.add(v); gx.bad.delete(v); } });
+    if(!wrong.length){ solved=true; render(); feedback('Richtig! Alle Lücken sind gefüllt.','good'); return; }
+    tries++; const nOk=gx.ok.size, w=wrong[0], k=nearestKnown(w);
+    if(tries>=3){ wrong.forEach(v=>{ gx.typed[v]=String(v); gx.rev.add(v); gx.bad.delete(v); }); showHops=[[k,w,true]]; solved=true; render(); feedback(`Von der ${k} aus gezählt: So geht es weiter. Die fehlenden Zahlen stehen jetzt in den Kästchen.`,'hint'); return; }
+    wrong.forEach(v=>{ gx.typed[v]=''; gx.bad.add(v); }); gx.act=w;
+    if(tries===1){ render(); nope(); feedback(nOk?`${nOk} ${nOk===1?'ist':'sind'} richtig. Schau noch mal bei den roten Kästchen.`:'Noch nicht. Schau noch mal bei den roten Kästchen.','hint'); return; }
+    hintTick=k; render(); nope(); feedback(`Tipp: Zähl von der ${k} aus ${k<w?'weiter':'zurück'}.`,'hint'); return;
+  }
   // Nachbarzahlen
   if(typed.a===''||typed.b===''){ active=typed.a===''?'a':'b'; renderControls(); feedback('Tippe beide Nachbarn ein.','hint'); return; }
   const okA=+typed.a===t-1, okB=+typed.b===t+1;
@@ -469,6 +522,15 @@ const kp=$('#keypad');
 function key(k){
   if(!task||solved) return;
   if(k==='ok') return check();
+  if(task.mode==='luecken'){
+    const a=gx.act; if(a==null||gx.ok.has(a)) return;
+    let v=gx.typed[a]||'', n=String(max()).length;
+    if(k==='del') v=v.slice(0,-1); else if(v==='0') v=k; else if(v.length<n) v+=k; else return;
+    gx.typed[a]=v; if(v) gx.bad.delete(a);
+    // voll (so viele Stellen wie die größte Zahl, oder keine Lücke ist eine längere Zahl mit diesem Anfang): weiter zum nächsten leeren Kästchen
+    if(k!=='del'&&v&&(v.length>=n||!task.gaps.some(g=>!gx.ok.has(g)&&String(g).length>v.length&&String(g).startsWith(v)))){ const nx=nextEmptyGap(a); if(nx!=null) gx.act=nx; }
+    render(); return;
+  }
   let v=typed[active]||'';
   if(k==='del') v=v.slice(0,-1); else if(v==='0') v=k; else if(v.length<String(max()).length) v+=k;
   typed[active]=v;
@@ -503,7 +565,8 @@ function renderPanel(){
   const p=$('#panel'); p.innerHTML='';
   if(LINK){ const n=document.createElement('p'); n.className='linknote'; n.innerHTML='Diese Einstellungen kommen aus einem Link und werden nicht gespeichert. <a href="./">Eigene Einstellungen öffnen</a>'; p.appendChild(n); }
   seg(p,'Spielart','mode',MODES);
-  hint(p,'Zahl zeigen: Zahl auf dem Strahl antippen, mit ◀ ▶ genau einstellen. Welche Zahl?: Der Pfeil zeigt auf eine Zahl. Nachbarzahlen: Zahl davor und danach. Schätzen: Nur Anfang und Ende sind beschriftet.');
+  hint(p,'Zahl zeigen: Zahl auf dem Strahl antippen, mit ◀ ▶ genau einstellen. Welche Zahl?: Der Pfeil zeigt auf eine Zahl. Nachbarzahlen: Zahl davor und danach. Schätzen: Nur Anfang und Ende sind beschriftet. Lücken füllen: Zahlen in leere Kästchen schreiben.');
+  if(S.mode==='luecken'){ seg(p,'Lücken','gaps',[[2,'2'],[3,'3'],[4,'4'],[5,'5'],['alle','Alle']]); hint(p,S.zr===100?'Bei Länge 100 sind nur Zehner Lücken (höchstens 5). Die Lupe ist hier aus.':S.zr===20?'Bei Länge 20 gibt es höchstens 8 Lücken.':'Wie viele Zahlen fehlen am Strahl? „Alle“: jede beschriftete Zahl wird zur Lücke.'); }
   seg(p,'Länge des Strahls','zr',[[5,'5'],[6,'6'],[7,'7'],[8,'8'],[9,'9'],[10,'10'],[20,'20'],[100,'100']]);
   h2(p,'Anfang des Strahls');
   const ar=document.createElement('div'); ar.className='row';
@@ -549,7 +612,7 @@ const WSH={
   weiter:{grp:'zaehlen',title:'Weiterzählen',icon:'box',text:'Zähl weiter und schreib die fehlenden Zahlen in die Kästchen. Bei ◀ zählst du rückwärts.'},
   huepfen:{grp:'zaehlen',title:'Hüpfen am Strahl',icon:'hop',text:'Mach die Sprünge am Zahlenstrahl und schreib auf, wo du landest.'}
 };
-const WS={type:'eintragen',types:['eintragen'],len:10,start:0,rnd:false,zr:100,giv:2,labels:'alle',sol:true,heft:false,booklet:false,pages:5,seed:1,compact:true};
+const WS={type:'eintragen',types:['eintragen'],len:10,start:0,rnd:false,zr:100,giv:2,labels:'alle',sol:true,heft:false,booklet:false,pages:5,seed:1,compact:true,gaps:'auto'}; // gaps: 'auto' = wie bisher, sonst 2–6 oder 'alle' (Kästchen pro Strahl bei „Zahlen eintragen“)
 let wsRand=Math.random; const wrnd=k=>Math.floor(wsRand()*k);
 const seeded=a=>()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
 const newSeed=()=>1+Math.floor(Math.random()*2147483000);
@@ -564,6 +627,8 @@ const wsZR=()=>WS.zr>WS.len?WS.zr:100; // Zahlenraum bei zufälligem Anfang
 const wsLo=()=>WS.rnd?wrnd(Math.max(0,wsZR()-WS.len)+1):WS.start;
 const labRule=(v,lo,hi,L)=>{ L=L||WS.labels; if(L==='einige') L='alle'; return L==='alle'||(L==='fuenfer'&&v%5===0)||(L==='zehner'&&v%10===0)||v===lo||v===hi; };
 
+// Auswahl von n aus a, möglichst nicht nebeneinander (nur wrnd)
+const pickSpread=(a,n)=>{ const s=shuf(a), g=[]; s.forEach(v=>{ if(g.length<n&&!g.some(x=>Math.abs(x-v)<2)) g.push(v); }); s.forEach(v=>{ if(g.length<n&&!g.includes(v)) g.push(v); }); return g.sort((x,y)=>x-y); };
 function wsGen(t){
   const len=WS.len, nStrips=len===100?4:5;
   if(t==='eintragen'&&WS.labels==='einige'&&len<100){
@@ -574,13 +639,14 @@ function wsGen(t){
       a.forEach(v=>{ if(g.length<WS.giv&&!g.includes(v)) g.push(v); });
       g.sort((x,y)=>x-y);
       const rest=range(lo,hi).filter(v=>!g.includes(v));
-      const tg=len<=10?rest:[lo,...shuf(rest.filter(v=>v!==lo&&v!==hi)).slice(0,4)].sort((x,y)=>x-y);
+      const gn=WS.gaps, tg=gn!=='auto'?(gn==='alle'?rest:pickSpread(rest,Math.min(gn,rest.length))):len<=10?rest:[lo,...shuf(rest.filter(v=>v!==lo&&v!==hi)).slice(0,4)].sort((x,y)=>x-y);
       return {lo,hi,giv:g,tg,ex:i===0}; });
   }
   if(t==='eintragen'){
     return Array.from({length:nStrips},(_,i)=>{ const lo=wsLo(), hi=lo+len;
       let c=range(lo+1,hi-1).filter(v=>WS.labels==='alle'||!labRule(v,lo,hi)); if(len===100) c=c.filter(v=>v%5===0); if(!c.length) c=range(lo+1,hi-1);
-      return {lo,hi,tg:pickFew(c,len<=10?3:4,len===100?4:0),ex:i===0}; });
+      const k=WS.gaps==='auto'?(len<=10?3:4):WS.gaps==='alle'?c.length:Math.min(WS.gaps,c.length);
+      return {lo,hi,tg:pickFew(c,k,len===100?4:0),ex:i===0}; });
   }
   if(t==='pfeile'){
     return Array.from({length:nStrips},(_,i)=>{ const lo=wsLo(), hi=lo+len;
@@ -742,6 +808,7 @@ function wsRender(){
     <p class="sinfo">${WS.rnd?`Jeder Strahl zeigt einen anderen Ausschnitt mit ${WS.len} Schritten (zwischen 0 und ${wsZR()}).`:`Strahl von ${WS.start} bis ${WS.start+WS.len}.`}</p>
     <div class="srow"><span class="slab">Beschriftung</span>${[['alle','Alle Zahlen'],['fuenfer','Fünfer und Zehner'],['zehner','Nur Zehner'],['ende','Nur Anfang und Ende'],['einige','Nur einige Zahlen']].filter(([v])=>okLab(WS.len).includes(v)).map(([v,t])=>btn(WS.labels===v,t,'lab:'+v)).join('')}</div>
     ${WS.labels==='einige'?`<div class="srow"><span class="slab">Vorgegebene Zahlen</span>${[1,2,3].map(n=>btn(WS.giv===n,n,'giv:'+n,'style="min-width:52px;justify-content:center"')).join('')}</div><p class="sinfo">Jeder Strahl bekommt andere vorgegebene Zahlen. Gilt beim Blatt „Zahlen eintragen“${(WS.heft?WS.types:[WS.type]).some(k=>k!=='eintragen')?'; die anderen Blätter zeigen alle Zahlen':''}.</p>`:''}
+    ${(WS.heft?WS.types.includes('eintragen'):WS.type==='eintragen')?`<div class="srow"><span class="slab">Lücken pro Strahl</span>${btn(WS.gaps==='auto','Automatisch','gaps:auto')}${[2,3,4,5,6].map(n=>btn(WS.gaps===n,n,'gaps:'+n,'style="min-width:52px;justify-content:center"')).join('')}${btn(WS.gaps==='alle','Alle','gaps:alle')}</div><p class="sinfo">Gilt beim Blatt „Zahlen eintragen“. Wo weniger Stellen möglich sind, gibt es weniger Kästchen.</p>`:''}
     <div class="srow"><span class="slab">Optionen</span><label><input type="checkbox" data-act="sol" ${WS.sol?'checked':''}> Lösungsblatt</label><button type="button" class="tool" data-act="new">🔀 Neue Zahlen</button></div>
     <div class="srow"><span class="slab">Übungsheft</span>
       <label><input type="checkbox" data-act="heft" ${WS.heft?'checked':''}> Mini-Übungsheft mit Deckblatt</label>
@@ -764,10 +831,10 @@ function wsRender(){
   wsFit();
 }
 function wsFit(){ const sp=$('#spages'); if(!sp) return; const w=sp.clientWidth-24, mm=96/25.4; sp.style.setProperty('--f',Math.min(1,w/((sp.classList.contains('landscape')?297:210)*mm)).toFixed(4)); }
-const MODE2WS={zeigen:'pfeile',welche:'eintragen',nachbarn:'nachbarn',schaetzen:'schaetzen'};
+const MODE2WS={zeigen:'pfeile',welche:'eintragen',nachbarn:'nachbarn',schaetzen:'schaetzen',luecken:'eintragen'};
 function openSheets(st){
   if(st&&st.types) Object.assign(WS,st);
-  else { WS.len=S.zr; WS.start=S.start; WS.rnd=!!S.rnd; WS.labels=okLab(S.zr).includes(S.labels)?S.labels:(S.zr===100?'zehner':'alle'); WS.zr=S.rnd&&S.raum>S.zr?S.raum:100; WS.giv=[1,2,3].includes(S.giv)?S.giv:2; WS.seed=newSeed(); WS.type=MODE2WS[S.mode]||'eintragen'; WS.types=[WS.type]; }
+  else { WS.len=S.zr; WS.start=S.start; WS.rnd=!!S.rnd; WS.labels=okLab(S.zr).includes(S.labels)?S.labels:(S.zr===100?'zehner':'alle'); WS.zr=S.rnd&&S.raum>S.zr?S.raum:100; WS.giv=[1,2,3].includes(S.giv)?S.giv:2; WS.seed=newSeed(); WS.type=MODE2WS[S.mode]||'eintragen'; WS.types=[WS.type]; WS.gaps=S.mode==='luecken'&&[2,3,4,5,'alle'].includes(S.gaps)?S.gaps:'auto'; }
   wsUI={mode:null,msg:'',link:''};
   $('#settings').open=false; $('#sheets').hidden=false; document.body.style.overflow='hidden';
   wsNew(); wsRender();
@@ -775,17 +842,18 @@ function openSheets(st){
 const TCODE={eintragen:'e',pfeile:'p',schaetzen:'s',nachbarn:'n',weiter:'w',huepfen:'h'}, LCODE={alle:'a',fuenfer:'f',zehner:'z',ende:'e',einige:'g'};
 function heftCode(){
   const ts=WS.heft?WS.types:[WS.type];
-  return ['1',ts.map(t=>TCODE[t]).join(''),WS.len+'.'+(WS.rnd?'r'+(wsZR()<100?wsZR():''):WS.start),LCODE[WS.labels]+(WS.labels==='einige'?WS.giv:''),(WS.sol?'l':'')+(WS.heft?'h':'')+(WS.heft&&WS.booklet?'b':''),WS.pages,WS.seed.toString(36)].join('~');
+  return ['1',ts.map(t=>TCODE[t]).join(''),WS.len+'.'+(WS.rnd?'r'+(wsZR()<100?wsZR():''):WS.start),LCODE[WS.labels]+(WS.labels==='einige'?WS.giv:''),(WS.sol?'l':'')+(WS.heft?'h':'')+(WS.heft&&WS.booklet?'b':''),WS.pages,WS.seed.toString(36)].concat(WS.gaps!=='auto'&&ts.includes('eintragen')?[WS.gaps==='alle'?'a':WS.gaps]:[]).join('~');
 }
 function heftFrom(code){
   try{
-    const [v,ts,ls,lb,fl,pg,sd]=String(code).split('~'); if(v!=='1') return null;
+    const [v,ts,ls,lb,fl,pg,sd,gp]=String(code).split('~'); if(v!=='1') return null;
     const types=[...ts].map(c=>Object.keys(TCODE).find(k=>TCODE[k]===c)).filter(Boolean);
     const [len,st]=ls.split('.'), L=+len, labels=Object.keys(LCODE).find(k=>LCODE[k]===lb[0]), seed=parseInt(sd,36), pages=+pg;
     const giv=labels==='einige'?+lb.slice(1):2, zr=/^r(10|20|50)$/.test(st)?+st.slice(1):100;
     if(!types.length||![5,6,7,8,9,10,20,100].includes(L)||!labels||!okLab(L).includes(labels)||lb.length!==(labels==='einige'?2:1)||![1,2,3].includes(giv)||(st[0]==='r'&&st!=='r'&&zr<=L)||(st[0]==='r'&&st!=='r'&&zr===100)||!(seed>0)||![3,5,7,9,11,15].includes(pages)) return null;
+    const gaps=gp===undefined?'auto':gp==='a'?'alle':/^[2-6]$/.test(gp)?+gp:null; if(gaps===null) return null;
     const start=st[0]==='r'?0:Math.max(0,Math.min(900,parseInt(st,10)||0));
-    return {type:types[0],types,len:L,start,rnd:st[0]==='r',zr,giv,labels,sol:fl.includes('l'),heft:fl.includes('h'),booklet:fl.includes('b'),pages,seed};
+    return {type:types[0],types,len:L,start,rnd:st[0]==='r',zr,giv,labels,sol:fl.includes('l'),heft:fl.includes('h'),booklet:fl.includes('b'),pages,seed,gaps};
   }catch(e){ return null; }
 }
 const heftURL=code=>location.origin+location.pathname+'?heft='+code;
@@ -845,6 +913,7 @@ $('#sbar').addEventListener('click',e=>{
   else if(a==='zr'){ WS.zr=+v; }
   else if(a==='giv'){ WS.giv=[1,2,3].includes(+v)?+v:2; }
   else if(a==='lab'){ WS.labels=v; }
+  else if(a==='gaps'){ WS.gaps=v==='alle'?'alle':[2,3,4,5,6].includes(+v)?+v:'auto'; }
   else if(a==='new') WS.seed=newSeed();
   else return;
   wsNew(); wsRender();
