@@ -217,17 +217,18 @@ main{max-width:1200px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-rig
 const $=s=>document.querySelector(s);
 const NS='http://www.w3.org/2000/svg';
 const KEY='zahlenstrahl-v1';
-const DEF={mode:'zeigen',zr:10,labels:'alle',speak:'tasks',start:0,rnd:false}; // zr = Länge des Strahls, start = erste Zahl, rnd = Anfang zufällig
+const DEF={mode:'zeigen',zr:10,labels:'alle',speak:'tasks',start:0,rnd:false,giv:2}; // zr = Länge des Strahls, start = erste Zahl, rnd = Anfang zufällig
 const MODES=[['zeigen','Zahl zeigen'],['welche','Welche Zahl?'],['nachbarn','Nachbarzahlen'],['schaetzen','Schätzen']];
-const LABELS=[['alle','Alle Zahlen'],['fuenfer','Fünfer und Zehner'],['zehner','Nur Zehner'],['ende','Nur Anfang und Ende']];
-const okLabels=zr=>zr===100?['zehner','ende']:zr===10?['alle','fuenfer','ende']:['alle','fuenfer','zehner','ende'];
+const LABELS=[['alle','Alle Zahlen'],['fuenfer','Fünfer und Zehner'],['zehner','Nur Zehner'],['ende','Nur Anfang und Ende'],['einige','Nur einige Zahlen']];
+const okLabels=zr=>zr===100?['zehner','ende']:zr===10?['alle','fuenfer','ende','einige']:['alle','fuenfer','zehner','ende','einige'];
 let S={...DEF};
 try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='object') S={...DEF,...v}; }catch(e){}
 
 /* ---------- Einstellungen per Link (nur für diese Sitzung, wird nicht gespeichert) ---------- */
 const LP=[['spiel','mode',[['zeigen','zeigen'],['welche','welche'],['nachbarn','nachbarn'],['schaetzen','schaetzen']]],
   ['zr','zr',[['10',10],['20',20],['100',100]]],
-  ['beschriftung','labels',[['alle','alle'],['fuenfer','fuenfer'],['zehner','zehner'],['ende','ende']]],
+  ['beschriftung','labels',[['alle','alle'],['fuenfer','fuenfer'],['zehner','zehner'],['ende','ende'],['einige','einige']]],
+  ['vorgegeben','giv',[['1',1],['2',2],['3',3]]],
   ['vorlesen','speak',[['aus','off'],['aufgaben','tasks'],['alles','all']]]];
 // zusätzlich: anfang=Zahl oder anfang=zufall
 const LINK=(()=>{
@@ -239,7 +240,7 @@ const LINK=(()=>{
   return true;
 })();
 function save(){ if(LINK) return; try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
-function fixLabels(){ if(!okLabels(S.zr).includes(S.labels)) S.labels=S.zr===100?'zehner':'alle'; }
+function fixLabels(){ if(!okLabels(S.zr).includes(S.labels)) S.labels=S.zr===100?'zehner':'alle'; if(![1,2,3].includes(S.giv)) S.giv=2; }
 fixLabels();
 const linkURL=()=>location.origin+location.pathname+'?'+LP.map(([p,k,o])=>p+'='+o.find(x=>x[1]===S[k])[0]).join('&')+(S.rnd?'&anfang=zufall':S.start?'&anfang='+S.start:'');
 
@@ -262,14 +263,26 @@ function fromBag(lo,hi){
   if(!bag.length||bag.lo!==lo||bag.hi!==hi){ const a=[]; for(let v=lo;v<=hi;v++) a.push(v); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } bag=a; bag.lo=lo; bag.hi=hi; }
   const v=bag.pop(); return v;
 }
-const isLabeled=v=>{ const L=S.mode==='schaetzen'?'ende':S.labels; return L==='alle'||(L==='fuenfer'&&v%5===0)||(L==='zehner'&&v%10===0)||v===lo||v===max(); };
+const isEinige=()=>S.labels==='einige'&&S.mode!=='schaetzen'; // nur vorgegebene Zahlen beschriftet, auch Anfang/Ende nicht
+const isLabeled=v=>{ if(isEinige()) return !!(task&&task.giv&&task.giv.includes(v)); const L=S.mode==='schaetzen'?'ende':S.labels; return L==='alle'||(L==='fuenfer'&&v%5===0)||(L==='zehner'&&v%10===0)||v===lo||v===max(); };
+// vorgegebene Zahlen: zufällig, nie t (bei Nachbarn auch nicht t±1), möglichst nicht nebeneinander
+function pickGiv(t){
+  const n=S.giv, bad=v=>v===t||(S.mode==='nachbarn'&&Math.abs(v-t)===1);
+  const a=[]; for(let v=lo;v<=max();v++) if(!bad(v)) a.push(v);
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  const g=[]; a.forEach(v=>{ if(g.length<n&&!g.some(x=>Math.abs(x-v)<2)) g.push(v); });
+  a.forEach(v=>{ if(g.length<n&&!g.includes(v)) g.push(v); });
+  return g.sort((x,y)=>x-y);
+}
 function newTask(){
   tries=0; solved=false; typed={a:'',b:''}; active='a'; showHops=null; hintTick=null; marker=null;
   lo=S.rnd?Math.floor(Math.random()*(Math.max(1,100-S.zr)+1)):S.start; if(S.rnd) bag=[];
-  const m=max(); let t=fromBag(lo+1,m-1);
+  const m=max(); const einige=isEinige();
+  // „Welche Zahl?“ mit „Nur einige Zahlen“: der Pfeil darf auch auf Anfang oder Ende zeigen (Kinder finden den Anfang selbst)
+  let t=einige&&S.mode==='welche'?fromBag(lo,m):fromBag(lo+1,m-1);
   // „Welche Zahl?“: nicht auf eine beschriftete Zahl zeigen (außer wenn alle beschriftet sind – dann wird das Schild versteckt)
-  if(S.mode==='welche'&&S.labels!=='alle'){ for(let k=0;k<20&&isLabeled(t);k++) t=fromBag(lo+1,m-1); }
-  task={mode:S.mode,t};
+  if(S.mode==='welche'&&S.labels!=='alle'&&!einige){ for(let k=0;k<20&&isLabeled(t);k++) t=fromBag(lo+1,m-1); }
+  task={mode:S.mode,t,giv:einige?pickGiv(t):[]};
   lupeBase=S.zr===100&&S.mode!=='zeigen'&&S.mode!=='schaetzen'?lupeAt(t):null;
   const txt={zeigen:`Zeig die ${t}!`,schaetzen:`Wo ungefähr liegt die ${t}?`,welche:'Welche Zahl ist hier?',nachbarn:`Welche Zahlen sind die Nachbarn der ${t}?`}[S.mode];
   $('#taskText').textContent=txt; setMsg('',''); render(); say(txt);
@@ -339,7 +352,7 @@ function render(){
   const m=max(), svg=$('#svg'), mode=task.mode, t=task.t, len=S.zr;
   const narrow=$('#strahl').clientWidth<600;
   // Schriftgröße so, dass auch mehrstellige Zahlen nebeneinander passen
-  const stepPx=($('#strahl').clientWidth-60)/len, digits=String(m).length, dense=S.labels==='alle'&&S.mode!=='schaetzen'?1:(S.labels==='fuenfer'?5:10);
+  const stepPx=($('#strahl').clientWidth-60)/len, digits=String(m).length, dense=(S.labels==='alle'||S.labels==='einige')&&S.mode!=='schaetzen'?1:(S.labels==='fuenfer'?5:10);
   let fs=Math.min(len===100?15:20,stepPx*dense/(digits*.62+.25)), stagger=false;
   if(dense===1&&fs<14){ stagger=true; fs=Math.min(20,stepPx*2/(digits*.62+.25)); }
   fs=Math.max(11,fs);
@@ -409,7 +422,7 @@ function pick(svgId,e){
 
 /* ---------- Prüfen ---------- */
 const dirWord=(from,to)=>to>from?'weiter rechts':'weiter links';
-function nearestLabeled(t){ for(let d=1;d<=S.zr;d++){ for(const v of [t-d,t+d]) if(v>=lo&&v<=max()&&isLabeled(v)&&v!==t) return v; } return lo; }
+function nearestLabeled(t){ for(let d=1;d<=S.zr;d++){ for(const v of [t-d,t+d]) if(v>=lo&&v<=max()&&isLabeled(v)&&v!==t) return v; } return isEinige()&&task&&task.giv.length?task.giv[0]:lo; }
 function check(){
   const mode=task.mode, t=task.t;
   if(mode==='zeigen'){
@@ -502,7 +515,8 @@ function renderPanel(){
   p.appendChild(ar);
   hint(p,S.rnd?`Jede Aufgabe zeigt einen anderen Ausschnitt mit ${S.zr} Schritten (zwischen 0 und 100).`:`Der Strahl zeigt ${S.start} bis ${S.start+S.zr}. Er muss nicht bei 0 anfangen – z. B. 10 bis 20 oder 46 bis 56.`);
   seg(p,'Beschriftung','labels',LABELS.filter(([v])=>okLabels(S.zr).includes(v)));
-  hint(p,S.mode==='schaetzen'?'Beim Schätzen sind immer nur Anfang und Ende beschriftet.':'Fünfer- und Zehnerstriche sind länger. Bis 100 gibt es eine Lupe für den Zehnerabschnitt.');
+  if(isEinige()){ hint(p,'Nur ein paar Zahlen stehen am Strahl, auch der Anfang fehlt. Die Kinder zählen von einer bekannten Zahl aus weiter.'); seg(p,'Vorgegebene Zahlen','giv',[[1,'1'],[2,'2'],[3,'3']]); }
+  else hint(p,S.mode==='schaetzen'?'Beim Schätzen sind immer nur Anfang und Ende beschriftet.':'Fünfer- und Zehnerstriche sind länger. Bis 100 gibt es eine Lupe für den Zehnerabschnitt.');
   seg(p,'Vorlesen','speak',[['off','Aus'],['tasks','Aufgaben'],['all','Aufgaben und Rückmeldung']]);
   h2(p,'Arbeitsblätter');
   const wb=document.createElement('button'); wb.type='button'; wb.className='tool'; wb.textContent='🖨 Arbeitsblätter öffnen'; wb.onclick=()=>openSheets(); p.appendChild(wb);

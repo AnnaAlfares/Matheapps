@@ -25,7 +25,7 @@ In beiden Apps gibt es in den Einstellungen „Link kopieren“. Ein solcher Lin
   Beispiel: `blitzrechnen/?spiel=blitz&feld=20&blitz=2&fragen=wieviele`
 - **Schüttelbox** (`schuettelbox/?…`): `zahl` (oder `n`), `zr` (10, 20, 100), `ansicht` (beide, box, haus), `null` (1 = mit 0, 0 = ohne 0), `material` (oder `mat`: box, plaettchen, wuerfel), `kammern` (offen, links, rechts, beide, zufall), `eintragen` (auto, kinder), `plus` (knopf, immer, aus), `wuerfel` (dach, kammer), `kugeln` (echt, gleich), an/aus mit 1/0: `boxzahl`, `ordnen`, `leer`, `muster`, `anzahl`, `linien`, `ton`, `vorlesen`, `partner`, `kinder` (Kinder-Ansicht; beenden über „🔒 Lehrkraft“ mit Rechenfrage).
   Beispiel: `schuettelbox/?zahl=7&ansicht=haus&null=0`
-- **Zahlenstrahl** (`zahlenstrahl/?…`): `spiel` (zeigen, welche, nachbarn, schaetzen), `zr` (10, 20, 100 = Länge), `anfang` (Zahl oder zufall), `beschriftung` (alle, fuenfer, zehner, ende), `vorlesen` (aus, aufgaben, alles).
+- **Zahlenstrahl** (`zahlenstrahl/?…`): `spiel` (zeigen, welche, nachbarn, schaetzen), `zr` (10, 20, 100 = Länge), `anfang` (Zahl oder zufall), `beschriftung` (alle, fuenfer, zehner, ende, einige), `vorgegeben` (1, 2, 3 – Anzahl der Zahlen bei „einige“), `vorlesen` (aus, aufgaben, alles).
   Beispiel: `zahlenstrahl/?spiel=zeigen&zr=10&anfang=10`
 - **Zehnerbus** (`zehnerbus/?…`): `art` (plus, minus, gemischt), `ziel` (20, 50, 100), `wuerfel` (10, 2, 3), `einfach` (auto, fragen = auch ohne Zehnerübergang rechnen), `fahrten` (10, 20, endlos – nur bei gemischt), `start` (auto, kinder = Kinder tippen die Anfangszahl ein), `vorlesen` (aus, aufgaben, alles). Beispiel: `zehnerbus/?art=gemischt&ziel=50&fahrten=10&einfach=fragen`
 
