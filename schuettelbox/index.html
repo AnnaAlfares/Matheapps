@@ -709,16 +709,43 @@ function check(){
     setMsg((isNew?`Richtig! ${left} und ${right} sind ${S.n}.`:`Richtig! ${left} und ${right} steht schon im Haus.`)+extra,true,'correct');
     afterAdd(isNew);
   } else {
+    const hint=wrongHint(ok);
     for(const k of ['a','b']) if(pending.need[k]&&!ok[k]) pending.val[k]='';
     pending.active=(pending.need.a&&!ok.a)?'a':'b';
     renderHouse(); const pr=document.querySelector('.prow'); if(pr) pr.classList.add('nope');
-    setMsg('Noch nicht. Zähl noch einmal nach.',true,'wrong');
+    setMsg(hint,true,'wrong');
   }
+}
+/* Gezielte Hinweise bei Fehlern – nennen nie die richtige Zahl. */
+function wrongHint(ok){
+  const P=pending, n=S.n, va=+P.val.a, vb=+P.val.b;
+  P.fails=(P.fails||0)+1;
+  const who=S.partner?`${nameB()}: `:'';
+  const both=P.need.a&&P.need.b;
+  const wrongKeys=['a','b'].filter(k=>P.need[k]&&!ok[k]);
+  const near=wrongKeys.length>0&&wrongKeys.every(k=>Math.abs(+P.val[k]-P[k])===1);
+  const five=(!useDice()&&!houseOnly())?' Schau auf die Fünf.':'';
+  if(both&&P.a!==P.b&&va===P.b&&vb===P.a) return who+'Die Zahlen stimmen, aber die Seiten sind vertauscht. Was liegt links, was rechts?';
+  if(P.fails===3){
+    if(houseOnly()) return who+'Tipp: Schau ins Haus. Welche Zerlegungen kennst du schon?';
+    if(useDice()) return who+(both?'Tipp: Schau auf die Augen. Wie viele sind es auf einen Blick?':`Tipp: Schau auf die Augen. Wie viele fehlen bis ${n}?`);
+    if(n>10) return who+'Tipp: Zähl in Fünferreihen. Wie viele volle Reihen, wie viele einzelne?';
+    return who+(both?`Tipp: Leg die Finger dazu. ${n} Finger, wie viele sind links?`:`Tipp: Zeig ${P[P.need.a?'b':'a']} Finger. Wie viele fehlen bis ${n}?`);
+  }
+  if(both){
+    if(va+vb!==n) return who+`Zusammen müssen es ${n} sein. Zähl beide Seiten zusammen.`;
+    if(near) return who+'Fast! Zähl noch einmal genau.'+five;
+  } else {
+    const k=P.need.a?'b':'a', known=P[k];
+    const q=usePlates()?`${known} Plättchen sind rot. Wie viele fehlen bis ${n}?`:houseOnly()?`${k==='b'?'Rechts':'Links'} steht ${known}. Wie viele fehlen bis ${n}?`:`${k==='b'?'Rechts':'Links'} liegen ${known}. Wie viele fehlen bis ${n}?`;
+    return who+(near?'Fast! ':'')+q;
+  }
+  return who+'Noch nicht. Zähl noch einmal nach.';
 }
 function checkFree(){
   const a=+pending.val.a, b=+pending.val.b;
   const again=()=>{ pending.val={a:'',b:''}; pending.active='a'; renderHouse(); const pr=document.querySelector('.prow'); if(pr) pr.classList.add('nope'); };
-  if(a+b!==S.n){ again(); setMsg(`${a} und ${b} sind zusammen nicht ${S.n}. Probier es noch einmal.`,true); return; }
+  if(a+b!==S.n){ again(); setMsg(Math.abs(a+b-S.n)===1?`Fast! ${a} und ${b} sind noch nicht ${S.n}. Zähl noch einmal genau.`:`${a} und ${b} sind zusammen nicht ${S.n}. Probier es noch einmal.`,true); return; }
   if(!possible(a)){ again(); setMsg(useDice()?`${a} und ${b} geht mit zwei Würfeln nicht. Findest du eine andere?`:'Heute ohne 0. Findest du eine andere Zerlegung?',true); return; }
   if(rows.some(r=>r.a===a)){ pending.val={a:'',b:''}; pending.active='a'; selectedA=a; renderHouse(); highlightRow(a); setMsg(`${a} und ${b} steht schon im Haus. Findest du eine andere?`,true,'already'); return; }
   addRow(a); selectedA=a; pending=null; renderAll(false); highlightRow(a);
