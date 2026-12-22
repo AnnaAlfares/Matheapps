@@ -1143,8 +1143,8 @@ const lidPat=id=>`<pattern id="${id}" width="3" height="3" patternUnits="userSpa
 const tx=(x,y,v,fs,col,extra='')=>`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="700" fill="${col}" font-family="Andika,sans-serif" ${extra}>${v}</text>`;
 const solTx=(x,y,v,fs)=>tx(x,y,v,fs,SOLC,'font-style="italic"');
 
-function houseSVG(h,{cell=22,rowH=12,sol=false,pattern=false,emptyRows=0}={}){
-  const id='h'+(++wsUid), W=2*cell, roof=cell*.85, rows=h.rows||[], nr=rows.length+emptyRows, H=roof+nr*rowH, mx=pattern?9:6;
+function houseSVG(h,{cell=22,rowH=12,sol=false,pattern=false,emptyRows=0,roof=cell*.85}={}){
+  const id='h'+(++wsUid), W=2*cell, rows=h.rows||[], nr=rows.length+emptyRows, H=roof+nr*rowH, mx=pattern?7:6;
   let g=`<defs>${hatch(id)}</defs>`;
   g+=`<polygon points="0,${roof} ${W/2},.6 ${W},${roof}" fill="#fff" stroke="${INK}" stroke-width=".8" stroke-linejoin="round"/>`+tx(W/2,roof*.64,h.n,roof*.42,INK);
   for(let k=0;k<nr;k++){
@@ -1154,14 +1154,14 @@ function houseSVG(h,{cell=22,rowH=12,sol=false,pattern=false,emptyRows=0}={}){
     if(r.a!=null){ if(!hideA) g+=tx(cell/2,y+rowH/2,r.a,fs,RED); else if(sol) g+=solTx(cell/2,y+rowH/2,r.a,fs); }
     if(r.b!=null){ if(!hideB) g+=tx(cell*1.5,y+rowH/2,r.b,fs,BLUE); else if(sol) g+=solTx(cell*1.5,y+rowH/2,r.b,fs); }
     if(r.ex) g+=tx(-mx/2,y+rowH/2,'★',4.6,'#b45309');
-    if(pattern&&k>0){ g+=tx(-mx/2-.5,y,'+1',3.1,RED)+tx(W+mx/2+.5,y,'−1',3.1,BLUE); }
+    if(pattern&&k>0){ g+=tx(-mx/2-.3,y,'+1',3.1,RED)+tx(W+mx/2+.3,y,'−1',3.1,BLUE); }
   }
   g+=`<rect x="0" y="${roof}" width="${W}" height="${nr*rowH}" fill="none" stroke="${INK}" stroke-width=".9"/><line x1="${cell}" y1="${roof}" x2="${cell}" y2="${H}" stroke="${INK}" stroke-width=".9"/>`;
   return `<svg viewBox="${-mx} -1 ${W+2*mx} ${H+2}" style="width:${W+2*mx}mm;height:${H+2}mm;display:block">${g}</svg>`;
 }
 
-function boxSVG(t,{sol=false,empty=false,width=78}={}){
-  const id='b'+(++wsUid), W=78, pad=2, dv=3, cw=(W-2*pad-dv)/2, tabW=14, tabH=7, ch=16, boxH=ch+2*pad, cs=10, cy=tabH+boxH+3, H=cy+cs+1;
+function boxSVG(t,{sol=false,empty=false,width=78,cs=13}={}){
+  const id='b'+(++wsUid), W=78, pad=2, dv=3, cw=(W-2*pad-dv)/2, tabW=14, tabH=7, ch=14, boxH=ch+2*pad, cy=tabH+boxH+3, H=cy+cs+1;
   const top=tabH+pad, xl=pad, xr=pad+cw+dv;
   let g=`<defs>${hatch(id)}${lidPat(id+'l')}</defs>`;
   g+=`<rect x=".4" y="${tabH}" width="${W-.8}" height="${boxH}" rx="3" fill="#fff" stroke="${INK}" stroke-width=".8"/>`;
@@ -1193,16 +1193,17 @@ function wsBody(d,sol,t){
   if(t==='luecken'||t==='ganz'||t==='geordnet'){
     // Häuser so groß wie möglich (Platz für Kinderschrift): Höhe ca. 195 mm, Breite 182 mm
     const cols=d.length>2?3:2, lines=d.length>3?2:1, maxR=Math.max(...d.map(h=>h.rows.length));
-    const cell=cols===2?28:(lines===2?22:19), roof=cell*.85, avail=(lines===2?88:195)-roof;
-    const opt={sol,pattern:t==='geordnet',cell,rowH:Math.max(9,Math.min(cols===2?17:14,Math.floor(avail/maxR*10)/10))};
+    // Kästchen groß genug für Kinderschrift: Breite 36 bzw. 23 mm, Höhe bis 22 bzw. 18 mm
+    const cell=cols===2?36:23, roof=cols===2?24:cell*.85, avail=(lines===2?104:218)-roof;
+    const opt={sol,pattern:t==='geordnet',cell,roof,rowH:Math.max(9,Math.min(cols===2?22:18,Math.floor(avail/maxR*10)/10))};
     return `<div class="sgrid" style="grid-template-columns:repeat(${cols},1fr);row-gap:6mm">${d.map(h=>houseSVG(h,opt)).join('')}</div>`;
   }
   if(t==='bilder'||t==='deckel'){
     let k=0; return `<div class="sgrid" style="grid-template-columns:1fr 1fr">${d.map(b=>task(b.ex?0:++k,b.ex,boxSVG(b,{sol}))).join('')}</div>`;
   }
   // Schüttel-Protokoll: 8 leere Boxen + Haus mit leeren Zeilen
-  let k=0; const boxes=Array.from({length:8},(_,i)=>i===0?task(0,true,boxSVG({n:d.n,a:d.ex.a,b:d.ex.b,ex:true},{width:58})):task(++k,false,boxSVG({n:d.n,a:null,b:null},{empty:true,width:58})));
-  const house=houseSVG({n:d.n,rows:[{a:d.ex.a,b:d.ex.b,ex:true}]},{cell:22,rowH:Math.min(16,Math.floor((190-22*.85)/d.rows*10)/10),emptyRows:d.rows-1});
+  let k=0; const boxes=Array.from({length:8},(_,i)=>i===0?task(0,true,boxSVG({n:d.n,a:d.ex.a,b:d.ex.b,ex:true},{width:49,cs:15.1})):task(++k,false,boxSVG({n:d.n,a:null,b:null},{empty:true,width:49,cs:15.1})));
+  const house=houseSVG({n:d.n,rows:[{a:d.ex.a,b:d.ex.b,ex:true}]},{cell:26,roof:22,rowH:Math.min(20,Math.floor((218-22)/d.rows*10)/10),emptyRows:d.rows-1});
   return `<div style="display:grid;grid-template-columns:1fr auto;gap:5mm;align-items:start"><div class="sgrid" style="grid-template-columns:1fr 1fr;gap:3mm">${boxes.join('')}</div>${house}</div>`;
 }
 function wsPage(pg,sol,seite){

@@ -207,7 +207,7 @@ main{max-width:1100px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-rig
 .sheet .bbus{display:flex;gap:4mm;justify-content:center}
 .sheet .bt .bnote{position:absolute;top:1mm;left:9mm;font-size:4.4mm}
 .sheet .bt .bnote u{font-size:5.4mm}
-.sheet .bt .wbx{height:9.5mm;min-width:12mm;font-size:5.4mm}
+.sheet .bt .wbx{height:12.2mm;min-width:15.5mm;font-size:7mm}
 .sheet .bt{gap:1.2mm}
 .sheet .bt.l1 .bnote{font-size:3.8mm;white-space:nowrap}
 .sheet .bt.l1 .bnote u{font-size:4.8mm}
@@ -215,7 +215,7 @@ main{max-width:1100px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-rig
 .sheet .bt.l3 .bnote{display:flex;align-items:center;gap:1.5mm}
 .sheet .bln2{display:flex;justify-content:center;gap:3mm}
 .sheet .bln2 .bln{font-size:3.2mm;gap:1.5mm}
-.sheet .bln2 .wbx{min-width:11mm!important}
+.sheet .bln2 .wbx{min-width:14mm!important}
 .sheet .zf{display:grid;grid-template-columns:repeat(5,2.7mm);gap:.7mm;padding:.8mm;border:.35mm solid #374151;border-radius:.8mm;background:#fff}
 .sheet .zf i{width:2.7mm;height:2.7mm;border-radius:50%;border:.3mm solid #9ca3af;box-sizing:border-box}
 .sheet .zf i.on{background:#1f2937;border-color:#1f2937}
@@ -227,16 +227,20 @@ main{max-width:1100px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-rig
 .sheet .bnote{font-size:4.6mm;font-weight:700;line-height:1.25}
 .sheet .bnote u{text-decoration:none;font-size:6mm}
 .sheet .bln{display:flex;align-items:center;gap:2.5mm;font-size:3.7mm}
-.sheet .beq{font-size:5.6mm;font-weight:700;gap:2mm}
-.sheet .wbx{display:inline-flex;align-items:center;justify-content:center;min-width:14mm;height:10.5mm;border:.4mm solid #1f2937;border-radius:1mm;font-weight:700;font-size:6mm;background:#fff;flex:none}
+.sheet .beq{font-size:7mm;font-weight:700;gap:2mm}
+.sheet .wbx{display:inline-flex;align-items:center;justify-content:center;min-width:18mm;height:13.5mm;border:.4mm solid #1f2937;border-radius:1mm;font-weight:700;font-size:7.7mm;background:#fff;flex:none}
 .sheet .wbx.r{border-color:#b91c1c;border-width:.55mm;background:repeating-linear-gradient(45deg,#fdeceb 0 .9mm,#e08a84 .9mm 1.3mm)}
 .sheet .wbx.b{border-color:#1d4ed8;border-width:.55mm}
 .sheet .wbx i{font-style:normal;background:#fff;border-radius:1mm;padding:0 1.2mm;line-height:1.2}
 .sheet .wbx.sol i{color:#6b7280;font-style:italic}
 .sheet .rw{display:flex;flex-direction:column;gap:2.5mm;align-items:flex-start;width:100%;padding-left:2mm}
-.sheet .rw1{font-size:7mm;font-weight:700;display:flex;align-items:center;gap:2mm}
-.sheet .rw2{font-size:4.2mm;display:flex;align-items:center;gap:1.2mm;white-space:nowrap}
-.sheet .rw2 .wbx{min-width:10mm;height:9.5mm;font-size:5mm}
+.sheet .rw1{font-size:8.5mm;font-weight:700;display:flex;align-items:center;gap:2mm}
+.sheet .rw2{font-size:5.4mm;display:flex;align-items:center;gap:1.2mm;white-space:nowrap}
+.sheet .rw2 .wbx{min-width:13mm;height:12.2mm;font-size:6.4mm}
+.sheet .task.rwt{padding:3mm 3mm 3mm 9mm;align-items:center}
+.sheet .rwt .rw{flex-direction:row;align-items:center;gap:7mm;width:auto;padding-left:0}
+.sheet .rwt .rw1{font-size:7.6mm}
+.sheet .rwt .tno{top:50%;transform:translateY(-50%)}
 </style>
 <style id="wsPageSize"></style>
 </head>
@@ -641,15 +645,15 @@ const wbx=(cls,v,show,ex)=>`<span class="wbx${cls?' '+cls:''}${show&&!ex?' sol':
 // Volle Busse im Busbahnhof: beim Aussteigen ist der „nächste Bus“ (voll, 10) schon gezeichnet – er zählt zu den Zehnern
 const nPark=k=>Math.floor(k.s/10)-(k.op==='−'||k.dir<0||WS._t==='aussteigen'?1:0);
 function wsBody(d,sol,t){ WS._t=t;
-  if(t==='rechenweg') return `<div class="sgrid" style="grid-template-columns:1fr 1fr;gap:11mm 4mm">${d.map((k,i)=>{ const sh=k.ex||sol, m=k.s-k.s%10+(k.op==='+'?10:0);
-    return `<div class="task${k.ex?' ex':''}"><span class="tno">${k.ex?'★':i+1}</span><div class="rw"><div class="rw1">${k.s} ${k.op} ${k.n} = ${wbx('',k.r,sh,k.ex)}</div>
+  if(t==='rechenweg') return `<div class="sgrid" style="grid-template-columns:1fr;gap:2.6mm">${d.map((k,i)=>{ const sh=k.ex||sol, m=k.s-k.s%10+(k.op==='+'?10:0);
+    return `<div class="task rwt${k.ex?' ex':''}"><span class="tno">${k.ex?'★':i+1}</span><div class="rw"><div class="rw1">${k.s} ${k.op} ${k.n} = ${wbx('',k.r,sh,k.ex)}</div>
       <div class="rw2">${k.s} ${k.op} ${wbx('r',k.a,sh,k.ex)} = ${m}, ${m} ${k.op} ${wbx('b',k.b,sh,k.ex)} = ${wbx('',k.r,sh,k.ex)}</div></div></div>`; }).join('')}</div>`;
   const plus=t==='einsteigen', L=WS.level;
-  return `<div class="sgrid" style="grid-template-columns:1fr 1fr;gap:${L>1?4:6}mm 4mm">${d.map((k,i)=>{ const sh=k.ex||sol;
+  return `<div class="sgrid" style="grid-template-columns:1fr 1fr;gap:${L>1?4:4}mm 4mm">${d.map((k,i)=>{ const sh=k.ex||sol;
     const oL=k.ex?(plus?{from:k.have,cnt:k.a,col:WRED}:{from:0,cnt:k.a,col:WRED,x:1}):null, oR=k.ex?{from:0,cnt:k.b,col:WBLUE,x:!plus}:null;
     return `<div class="task${k.ex?' ex':''}"><span class="tno">${k.ex?'★':i+1}</span><div class="bt l${L}"><div class="bnote">${L===1?`Im Bus ${k.s===1?'sitzt':'sitzen'} <u>${k.s}</u>. `:''}${L===3?`Es steigen ${zfeld(k.n)} ${plus?'ein':'aus'}.`:`Es steigen <u>${k.n}</u> ${plus?'ein':'aus'}.`}</div>
       ${L>1&&nPark(k)>0?`<div class="pk"><span class="pkl">Busbahnhof</span><div class="pkb">${Array.from({length:nPark(k)},()=>miniP(10)).join('')}</div></div>`:''}
-      <div class="bbus"><div>${busP(k.have,L>1?34:38,oL)}<div class="bcap">dieser Bus</div></div><div>${busP(plus?0:10,L>1?34:38,oR)}<div class="bcap">nächster Bus</div></div></div>
+      <div class="bbus"><div>${busP(k.have,L>1?34:31,oL)}<div class="bcap">dieser Bus</div></div><div>${busP(plus?0:10,L>1?34:31,oR)}<div class="bcap">nächster Bus</div></div></div>
       ${L>1?'<div class="bln2">':''}<div class="bln"><span style="color:${WRED}">${plus?'freie Plätze:':'aus diesem Bus:'}</span>${wbx('r',k.a,sh,k.ex)}</div>
       <div class="bln"><span style="color:${WBLUE}">${plus?'in den nächsten Bus:':'aus dem nächsten Bus:'}</span>${wbx('b',k.b,sh,k.ex)}</div>${L>1?'</div>':''}
       <div class="bln beq">${L===1?k.s:wbx('',k.s,sh,k.ex)} ${k.op} ${L===3?wbx('',k.n,sh,k.ex):k.n} = ${wbx('',k.r,sh,k.ex)}</div></div></div>`; }).join('')}</div>`;
