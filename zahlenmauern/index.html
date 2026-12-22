@@ -128,7 +128,100 @@ svg.tri{display:block;width:100%;height:auto;max-width:520px;margin:0 auto;font-
 @media (prefers-reduced-motion:reduce){.st.wrong,.st.act::after,.tri .caret,.tri [data-id].wrong{animation:none}}
 .legal{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 20px}
 .legal a{color:var(--muted);display:inline-block;padding:12px 6px}
+/* ---------- Arbeitsblätter (A4, Druck über den Browser, auch schwarz-weiß) ---------- */
+.sheets{position:fixed;inset:0;z-index:100;background:#4a5568;display:flex;flex-direction:column}
+.sbar{background:var(--paper);color:var(--ink);border-bottom:2px solid var(--line);padding:10px max(14px,env(safe-area-inset-left,0px)) 12px;display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto}
+.sbar .stop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sbar h2{margin:0;font-size:1.2rem;flex:1}
+.sbar .srow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sbar .slab{min-width:84px;font-size:.9rem;color:var(--muted)}
+.sbar .tool[aria-pressed="true"]{background:var(--ink);color:var(--onink);border-color:var(--ink)}
+.sbar .print{background:var(--ok);color:#fff;border-color:var(--ok);font-weight:700;font-size:1.1rem;padding:0 22px}
+.sbar label{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.sbar input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.sbar .sinfo{font-size:.85rem;color:var(--muted);margin:0}
+.sbar .wsmsg{color:var(--ink);font-weight:700}
+.wsname{flex:1;min-width:200px;min-height:44px;font:inherit;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.hlist{display:flex;flex-direction:column;gap:6px}
+.hitem{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;border:2px solid var(--line);border-radius:12px}
+.hitem>span{flex:1;min-width:160px;display:flex;flex-direction:column}
+.hitem small{color:var(--muted)}
+#spages{--f:1;flex:1;overflow:auto;padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.swrap{width:calc(210mm * var(--f));height:calc(297mm * var(--f));flex:none;box-shadow:0 6px 24px rgba(0,0,0,.35);background:#fff}
+.sheet{width:210mm;height:297mm;transform:scale(var(--f));transform-origin:top left;box-sizing:border-box;padding:12mm 14mm 10mm;background:#fff;color:#1f2937;position:relative;overflow:hidden;font-family:'Andika',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet .nd{display:flex;justify-content:space-between;font-size:3.8mm;margin-bottom:4mm}
+.sheet .ln{display:inline-block;border-bottom:.35mm solid #374151;vertical-align:bottom}
+.sheet .sh{display:flex;align-items:center;gap:4mm;border-bottom:.7mm solid #1f2937;padding-bottom:2mm}
+.sheet .sico{width:17mm;height:17mm;flex:none}
+.sheet .ssub{font-size:3.1mm;letter-spacing:.25mm;color:#6b7280;font-weight:700;text-transform:uppercase}
+.sheet .stit{font-size:8mm;font-weight:700;line-height:1.1}
+.sheet .stit em{font-style:normal;color:#6b7280}
+.sheet .stext{background:#f3f4f6;border-radius:2.5mm;padding:2mm 4mm;margin:3mm 0 4mm;font-size:3.6mm;line-height:1.35;color:#374151}
+.sheet .sfoot{position:absolute;left:14mm;right:14mm;bottom:5mm;display:flex;justify-content:space-between;font-size:2.8mm;color:#9ca3af}
+.sheet .sgrid{display:grid;gap:4mm;justify-items:center;align-items:start}
+.sheet .task{position:relative;border:.3mm solid #d1d5db;border-radius:3mm;padding:6mm 3mm 3mm;display:flex;justify-content:center;width:100%;box-sizing:border-box}
+.sheet .task.ex{border:.5mm dashed #6b7280}
+.sheet .tno{position:absolute;top:1.3mm;left:2.5mm;font-size:3.4mm;font-weight:700;color:#6b7280}
+.sheet .deck{display:flex;flex-direction:column;align-items:center;text-align:center}
+.sheet.land{width:297mm;height:210mm}
+.sheet .cbt{font-size:3.3mm;font-weight:700;border-bottom:.3mm solid #9ca3af;margin-bottom:1.5mm;padding-bottom:.5mm}
+.sheet .cbh{display:flex;flex-wrap:wrap;gap:2mm;align-items:flex-start}
+.sheet .cbb{display:grid;grid-template-columns:1fr 1fr;gap:.4mm 3mm;font-size:3.4mm;line-height:4.4mm}
+.sheet .cbn{font-size:3mm;color:#6b7280}
+.aland{width:297mm;height:210mm;display:flex;background:#fff;transform:scale(var(--f));transform-origin:top left;position:relative}
+.aland::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:.2mm dashed #d1d5db}
+.landscape .swrap{width:calc(297mm * var(--f));height:calc(210mm * var(--f))}
+.a5{width:148.5mm;height:210mm;overflow:hidden;position:relative}
+.a5 .sheet{transform:scale(.70711)}
+/* Broschüre: jede A5-Seite rückt an ihren Außenrand – an der Falzkante bleibt ein Heftrand
+   von gut 2 cm frei (zum Lochen für den Schnellhefter). */
+.aland .a5 .sheet{transform:translateY(3mm) scale(.64);transform-origin:top left}
+.aland .a5:last-child .sheet{transform:translate(-61.5mm,3mm) scale(.64);transform-origin:top right} /* 148,5 − 210 mm: rechte Kante an den Außenrand */
+@media print{
+  @page{size:A4 portrait;margin:0}
+  :root,html,body{padding:0!important;background:#fff!important}
+  body>*:not(#sheets){display:none!important}
+  #sheets{position:static!important;display:block!important;background:#fff!important}
+  #sheets .sbar{display:none!important}
+  #spages{--f:1!important;display:block!important;padding:0!important;overflow:visible!important}
+  .swrap{box-shadow:none!important;break-after:page;page-break-after:always;break-inside:avoid;overflow:hidden}
+  .swrap:last-child{break-after:auto;page-break-after:auto}
+  body{overflow:visible!important}
+  /* Luft für Drucker/Safari: Safari druckt mit Rand und verkleinert die Seite auf die Breite –
+     dann wird sie etwas zu hoch und es entstehen leere Zwischenseiten. Deshalb jede Druckseite
+     etwas niedriger als A4 und den Inhalt mittig verkleinert (Faltkante bleibt in der Mitte). */
+  #spages>.swrap{width:210mm!important;height:283mm!important}
+  #spages>.swrap>.sheet{transform:scale(.952)!important;transform-origin:top right!important} /* breiterer Rand links zum Lochen */
+  #spages.landscape>.swrap{width:297mm!important;height:196mm!important}
+  #spages.landscape .aland{transform:none!important}
+  #spages.landscape>.swrap>.sheet{transform:scale(.932)!important;transform-origin:top center!important}
+}
+/* Zehnerbus-Blätter */
+.sheet .cbl{display:flex;flex-direction:column;font-size:3.4mm;line-height:4.4mm}
+.sheet .sbody{padding-left:0}
+.sheet .task{padding:6mm 3mm 3mm}
+.sheet .bt{display:flex;flex-direction:column;gap:1.6mm;width:100%}
+/* Zahlenmauern-Blätter */
+.sheet .sbody{padding-left:0}
+.sheet .task{padding:6mm 3mm 3mm}
+.sheet .task.tk{padding:5.5mm 1mm 1mm}
+.sheet .cbl{display:flex;flex-direction:column;font-size:3.4mm;line-height:4.4mm}
+.sheet .cbl i{color:#6b7280}
+.sheet .ed{width:100%;display:flex;flex-direction:column;align-items:center}
+.sheet .edm{display:flex;gap:8mm;justify-content:center}
+.sheet .edq{align-self:flex-start;font-size:4.4mm;font-weight:700;margin:3mm 0 0 2mm}
+.sheet .edl{display:block;width:100%;height:7mm;line-height:7mm;font-size:3.8mm;color:#6b7280;font-style:italic}
+.sheet svg.tri{max-width:none;margin:0}
+.sheet .tri .rg{fill:#fff}
+.sheet .tri .bx{fill:#fff;stroke:#1f2937;stroke-width:.9;stroke-dasharray:none}
+.sheet .tri .g .bx{fill:#e5e7eb}
+.sheet .tri .slot{fill:#fff;stroke:#1f2937;stroke-width:.8;stroke-dasharray:none}
+.sheet .tri .tx{fill:#1f2937}
+.sheet .tri .sol .tx{fill:#6b7280;font-style:italic}
+.sheet .tri .ln{stroke:#1f2937;border:0;display:inline}
+.sheet .tri .dot{fill:#d1d5db;stroke:#1f2937;stroke-width:.6}
 </style>
+<style id="wsPageSize"></style>
 </head>
 <body>
 <header class="top">
@@ -153,6 +246,10 @@ svg.tri{display:block;width:100%;height:auto;max-width:520px;margin:0 auto;font-
     <div class="acts" id="acts"></div>
   </section>
 </main>
+<div class="sheets" id="sheets" hidden>
+  <div class="sbar" id="sbar"></div>
+  <div id="spages"></div>
+</div>
 <footer class="legal"><a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html">Datenschutz</a></footer>
 
 <script>
@@ -464,7 +561,9 @@ function renderPanel(){
   seg(p,'Steine mit 0','nul',[[0,'Ohne 0'],[1,'Mit 0']]);
   seg(p,'Vorlesen','speak',[['off','Aus'],['on','An']]);
   hint(p,'Mit dem Lautsprecher-Knopf kann die Aufgabe immer vorgelesen werden. Die Lösung wird nie vorgelesen.');
-  /* Platz für h2('Arbeitsblätter') – kommt später */
+  h2(p,'Arbeitsblätter');
+  const wb=document.createElement('button'); wb.type='button'; wb.className='tool'; wb.textContent='🖨 Arbeitsblätter öffnen'; wb.onclick=()=>openSheets(); p.appendChild(wb);
+  hint(p,'Sechs Blätter zum Drucken: Mauern und Rechendreiecke zum Ausrechnen oder mit Lücken, Deckstein-Mauern und Entdecker-Päckchen. Mit Beispiel, Lösung, Übungsheft und Broschüre.');
   h2(p,'Link für diese Einstellung');
   const r=document.createElement('div'); r.className='row';
   const out=document.createElement('input'); out.className='linkout'; out.readOnly=true; out.hidden=true; out.setAttribute('aria-label','Link');
@@ -479,9 +578,284 @@ function renderPanel(){
 document.addEventListener('pointerdown',e=>{ const d=$('#settings'); if(d.open&&e.target.isConnected&&!d.contains(e.target)) d.open=false; });
 $('#sayBtn').onclick=()=>{ if(T) say(taskSpeech(),true); };
 
+/* ---------- Arbeitsblätter ----------
+   Sechs Blätter zu Zahlenmauern und Rechendreiecken. A4 in mm, Druck über den Browser, schwarz-weiß-tauglich.
+   Aufgaben kommen aus gen() der App (mit wsRand statt Math.random). Erste Aufgabe = gelöstes Beispiel (★).
+   Gerüst wie in Schüttelbox, Zahlenstrahl und Zehnerbus (Heft, Broschüre, kompakte Lösungen, Merken/Link mit Code). */
+const WSH={
+  aus:{grp:'mauer',st:1,title:'Mauern ausrechnen',icon:'mauer',text:'Jeder Stein ist die Summe der zwei Steine darunter. Rechne die Mauern von unten nach oben.'},
+  luck:{grp:'mauer',st:1,title:'Mauern mit Lücken',icon:'mauer',text:'Es fehlen Steine. Jeder Stein ist die Summe der zwei Steine darunter. Finde alle fehlenden Zahlen.'},
+  deck:{grp:'mauer',st:1,title:'Deckstein-Mauern',icon:'mauer',text:'Oben liegt der Deckstein, unten fehlt ein Stein. Jeder Stein ist die Summe der zwei Steine darunter. Welche Zahlen fehlen?'},
+  daus:{grp:'dreieck',tri:1,title:'Dreiecke ausrechnen',icon:'tri',text:'An jeder Seite steht die Summe der zwei Felder an den Ecken. Rechne die Seiten aus.'},
+  dluck:{grp:'dreieck',tri:1,title:'Dreiecke mit Lücken',icon:'tri',text:'Es fehlen Zahlen. An jeder Seite steht die Summe der zwei Felder an den Ecken. Finde alle fehlenden Zahlen.'},
+  entd:{grp:'entd',title:'Entdecker-Päckchen',icon:'mauer',text:'Rechne die drei Mauern. Die untere Reihe ändert sich Schritt für Schritt. Was passiert mit dem Deckstein? Schreib auf, was dir auffällt.'}
+};
+const WS={type:'aus',types:['aus'],stufen:3,zr:10,nul:0,inner:'dots',sol:true,heft:false,booklet:false,pages:5,seed:1,compact:true};
+let wsRand=Math.random; const wrnd=k=>Math.floor(wsRand()*k);
+const seeded=a=>()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+const newSeed=()=>1+Math.floor(Math.random()*2147483000);
+let wsPages=[], used=null;
+const INK='#1f2937', SOLC='#6b7280';
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const selT=()=>WS.heft?WS.types:[WS.type];
+
+/* Aufgabe aus gen() der App: Zufall kommt von wsRand (Heft-Link!), nie Math.random. */
+function wsMk(fmt,art){
+  const o={format:fmt,stufen:WS.stufen,zr:WS.zr,inner:WS.inner,art,nul:WS.nul?1:0};
+  let g,key,tries=0;
+  do{ g=gen(o,wsRand,''); if(!g) return null; key=fmt+art+g.b.join()+'/'+[...g.given].sort().join(); tries++; }while(used[key]&&tries<40);
+  used[key]=1; return g;
+}
+/* Entdecker-Päckchen: drei Mauern (3 Stufen), die untere Reihe ändert sich in jedem Schritt gleich. */
+const EPAT=[
+  {k:'m',d:[0,1,0],sh:'Deckstein immer +2',note:'Der mittlere Stein unten wird jedes Mal um 1 größer. Der Deckstein wird jedes Mal um 2 größer.'},
+  {k:'l',d:[1,0,0],sh:'Deckstein immer +1',note:'Der linke Stein unten wird jedes Mal um 1 größer. Der Deckstein wird jedes Mal um 1 größer.'},
+  {k:'r',d:[0,0,1],sh:'Deckstein immer +1',note:'Der rechte Stein unten wird jedes Mal um 1 größer. Der Deckstein wird jedes Mal um 1 größer.'},
+  {k:'x',d:[1,0,-1],sh:'Deckstein bleibt gleich',note:'Links unten wird es 1 mehr, rechts unten 1 weniger. Der Deckstein bleibt gleich.'},
+  {k:'a',d:[1,1,1],sh:'Deckstein immer +4',note:'Alle Steine unten werden um 1 größer. Der Deckstein wird jedes Mal um 4 größer.'}
+];
+function wsEntd(){
+  const L=layout('mauer',3), list=tuples(L,WS.zr,WS.nul?0:1), ok=new Set(list.map(String));
+  for(let t=0;t<80;t++){
+    const p=EPAT[wrnd(EPAT.length)], a=list[wrnd(list.length)], rows=[0,1,2].map(i=>a.map((x,j)=>x+p.d[j]*i)), key='e'+p.k+rows[0];
+    if(!rows.every(r=>ok.has(String(r)))||(used['ep'+p.k]&&t<40)||(used[key]&&t<70)) continue;
+    used[key]=1; used['ep'+p.k]=1; return {rows,note:p.note,sh:p.sh};
+  }
+  return {rows:[[1,1,1],[1,2,1],[1,3,1]],note:EPAT[0].note,sh:EPAT[0].sh};
+}
+function wsGen(t){
+  const m=WS.stufen===3?8:6;
+  if(t==='entd') return Array.from({length:3},(_,i)=>({...wsEntd(),ex:i===0}));
+  const [fmt,art,n]={aus:['mauer','ausrechnen',m],luck:['mauer','luecken',m],deck:['mauer','deckstein',m],daus:['dreieck','ausrechnen',4],dluck:['dreieck','luecken',4]}[t];
+  return Array.from({length:n},(_,i)=>({g:wsMk(fmt,art),ex:i===0})).filter(k=>k.g);
+}
+
+/* Mauer als SVG in mm (viewBox = mm). Gegeben: grau hinterlegt, gesucht: weiß; Lösung grau kursiv. */
+function mauerSVG(g,sol,ex,w,h,fs){
+  const n=g.L.n, W=n*w, H=n*h; let o='';
+  for(let r=n-1;r>=0;r--) for(let c=0;c<n-r;c++){
+    const id='r'+r+'c'+c, x=c*w+r*w/2, y=(n-1-r)*h, giv=g.given.has(id), show=giv||ex||sol, v=g.vals[id];
+    o+=`<rect x="${x+.3}" y="${y+.3}" width="${w-.6}" height="${h-.6}" rx="1" fill="${giv?'#e5e7eb':'#fff'}" stroke="${INK}" stroke-width=".6"/>`;
+    if(show) o+=`<text x="${x+w/2}" y="${(y+h/2+fs*.35).toFixed(2)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${giv||ex?INK:SOLC}"${giv||ex?'':' font-style="italic"'} font-family="Andika,sans-serif">${v}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:${W}mm;height:${H}mm;display:block;flex:none" role="img" aria-label="Zahlenmauer">${o}</svg>`;
+}
+/* Rechendreieck: triSVG() der App, Größe in mm über s (mm je Einheit); Steuerelemente und Schreibmarke entfernt. */
+function dreieckSVG(g,sol,ex,s){
+  const d={};
+  g.L.ids.forEach(id=>{
+    const inn=id.length===1, giv=g.given.has(id), show=giv||ex||sol, v=g.vals[id], e={cls:giv?'g':(show&&!ex?'sol':''),label:''};
+    if(inn){ if(WS.inner==='dots'&&giv&&v>0) e.dots=v; else { e.t=show?String(v):''; e.slot=!giv; } }
+    else e.t=show?String(v):'';
+    d[id]=e; });
+  return triSVG(d,`style="width:${(104*s).toFixed(1)}mm;height:${(112*s).toFixed(1)}mm" role="img" aria-label="Rechendreieck"`)
+    .replace(/ role="button" tabindex="0" aria-label=""/g,'').replace(/<line class="caret"[^>]*\/>/g,'');
+}
+const zrText=t=>{ const z=WS.inner==='dots'?'Zähle die Plättchen. ':''; return t==='daus'?z+WSH.daus.text:t==='dluck'?'Es fehlen Zahlen. '+z+'An jeder Seite steht die Summe der zwei Felder an den Ecken. Finde alle fehlenden Zahlen.':WSH[t].text; };
+const wsText=zrText;
+function wsBody(d,sol,t){
+  if(t==='entd') return `<div class="sgrid" style="grid-template-columns:1fr;gap:4mm">${d.map((k,i)=>{ const sh=k.ex||sol, L=layout('mauer',3);
+    return `<div class="task${k.ex?' ex':''}"><span class="tno">${k.ex?'★':i+1}</span><div class="ed"><div class="edm">${k.rows.map(b=>mauerSVG({L,vals:valuesOf(L,b),given:new Set(L.base)},sol,k.ex,17,11.5,7)).join('')}</div>
+      <div class="edq">Was fällt dir auf?</div><span class="ln edl">${sh?esc(k.note):''}</span><span class="ln edl"></span></div></div>`; }).join('')}</div>`;
+  if(WSH[t].tri) return `<div class="sgrid" style="grid-template-columns:1fr 1fr;gap:4mm">${d.map((k,i)=>`<div class="task tk${k.ex?' ex':''}"><span class="tno">${k.ex?'★':i+1}</span>${dreieckSVG(k.g,sol,k.ex,.83)}</div>`).join('')}</div>`;
+  const n=WS.stufen, w=n===3?22:19, h=n===3?14.5:13, fs=n===3?8:7;
+  return `<div class="sgrid" style="grid-template-columns:1fr 1fr;gap:4mm">${d.map((k,i)=>`<div class="task${k.ex?' ex':''}"><span class="tno">${k.ex?'★':i+1}</span>${mauerSVG(k.g,sol,k.ex,w,h,fs)}</div>`).join('')}</div>`;
+}
+const ICONS={
+  mauer:`<svg class="sico" viewBox="0 0 40 40"><g fill="none" stroke="#1f2937" stroke-width="2"><rect x="4" y="26" width="10.7" height="9"/><rect x="14.7" y="26" width="10.7" height="9"/><rect x="25.3" y="26" width="10.7" height="9"/><rect x="9.3" y="17" width="10.7" height="9"/><rect x="20" y="17" width="10.7" height="9"/><rect x="14.7" y="8" width="10.7" height="9"/></g></svg>`,
+  tri:`<svg class="sico" viewBox="0 0 40 40"><polygon points="20,5 4,34 36,34" fill="none" stroke="#1f2937" stroke-width="2.4"/><path d="M12 19.5L20 24.5L28 19.5M20 24.5V34" fill="none" stroke="#1f2937" stroke-width="1.6"/></svg>`
+};
+ICONS.mix=ICONS.mauer;
+const lbl=()=>`bis ${WS.zr}`+(selT().some(t=>WSH[t].st)?` · ${WS.stufen} Stufen`:'');
+function wsPage(pg,sol,seite){
+  const b=WSH[pg.type];
+  return `<div class="sheet">
+    <div class="nd"><span>Name: <span class="ln" style="width:62mm"></span></span><span>Datum: <span class="ln" style="width:32mm"></span></span></div>
+    <div class="sh">${ICONS[b.icon]}<div><div class="ssub">Zahlenmauern · ${lbl()}</div><div class="stit">${b.title}${sol?' <em>– Lösung</em>':''}${seite?` <em style="font-size:5mm">Seite ${seite}</em>`:''}</div></div></div>
+    <div class="stext">${wsText(pg.type)}</div>
+    <div class="sbody">${wsBody(pg.d,sol,pg.type)}</div>
+    <div class="sfoot"><span>Zahlenmauern · ${seite?'Übungsheft':'Arbeitsblatt'}</span><span>★ = Beispiel</span></div>
+  </div>`;
+}
+function wsDeck(){
+  const types=[...new Set(wsPages.map(p=>p.type))], one=types.length===1, b=WSH[types[0]];
+  const big=one?ICONS[b.icon]:ICONS.mix;
+  const cnt=wsPages.length, many=cnt>7, ic=many?22:40, gap=many?2:4, rs=Math.min(12,Math.floor((many?178:150)/cnt-gap)), fs=Math.min(5,rs*.42);
+  return `<div class="sheet"><div class="deck">
+    <div class="ssub" style="margin-top:8mm">Zahlenmauern</div>
+    <div style="font-size:15mm;font-weight:700;margin-top:4mm">Mein Übungsheft</div>
+    <div style="width:${ic}mm;height:${ic}mm;margin:${many?4:8}mm 0 ${many?3:5}mm">${big.replace('class="sico"',`style="width:${ic}mm;height:${ic}mm"`)}</div>
+    <div style="font-size:8mm;font-weight:700">${one?b.title:'Mit Zahlenmauern'}</div><div style="font-size:4.6mm;color:#374151">${lbl()}</div>
+    <div style="font-size:6mm;margin-top:${many?6:10}mm;width:160mm;display:flex;gap:3mm;align-items:flex-end"><span>Name:</span><span class="ln" style="flex:1"></span></div>
+    <div style="margin-top:${many?6:10}mm;width:160mm;display:flex;flex-direction:column;gap:${gap}mm">${wsPages.map((p,i)=>`<div style="display:flex;align-items:center;gap:4mm;font-size:${fs}mm;text-align:left"><span style="width:${rs}mm;height:${rs}mm;border-radius:50%;border:.7mm solid #1f2937;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${i+1}</span><span style="width:${rs*.75}mm;height:${rs*.75}mm;flex:none">${ICONS[WSH[p.type].icon].replace('class="sico"',`style="width:${rs*.75}mm;height:${rs*.75}mm"`)}</span><span style="width:60mm;flex:none">${WSH[p.type].title}</span><span class="ln" style="flex:1;margin-bottom:1.5mm"></span><span style="width:${rs}mm;height:${rs}mm;border-radius:2mm;border:.7mm solid #1f2937;flex:none"></span></div>`).join('')}</div>
+  </div><div class="sfoot"><span>Zahlenmauern · Übungsheft</span><span>Datum auf die Linie, fertige Seite abhaken</span></div></div>`;
+}
+function wsNew(){
+  wsRand=seeded(WS.seed); used={};
+  if(WS.heft){ const ts=WS.types, cnt=Math.max(WS.pages,ts.length); wsPages=Array.from({length:cnt},(_,i)=>{ const type=ts[i%ts.length]; return {type,d:wsGen(type)}; }); }
+  else wsPages=[{type:WS.type,d:wsGen(WS.type)}];
+}
+/* Kompakte Lösungen: pro Heftseite ein Block, in Spalten gepackt (Höhen in mm geschätzt) */
+function wsCompactSol(land){
+  const W=land?297:210, H=land?210:297, cols=land?4:3, gap=5, colW=(W-28-(cols-1)*gap)/cols, avail=H-22-24-10;
+  const rowsOf=g=>{ const o=[]; for(let r=0;r<g.L.n;r++){ const row=[]; for(let c=0;c<g.L.n-r;c++) row.push(g.vals['r'+r+'c'+c]); o.push(row.join(' ')); } return o.join(' | '); };
+  const blocks=wsPages.map((pg,i)=>{
+    const t=pg.type, d=pg.d, title=`<div class="cbt">Seite ${i+1} · ${WSH[t].title}</div>`;
+    const lines=arr=>`<div class="cbl">${arr.map(x=>`<span>${x}</span>`).join('')}</div>`;
+    if(t==='entd'){ const L=layout('mauer',3);
+      return {h:7.5+d.length*9.2,html:title+lines(d.map((k,j)=>`${k.ex?'★':(j+1)+')'} Decksteine: ${k.rows.map(b=>valuesOf(L,b).r2c0).join(' · ')}<br><i>${esc(k.sh)}</i>`))}; }
+    if(WSH[t].tri) return {h:16+d.length*4.6,html:title+'<div class="cbn">oben · links · rechts → links · unten · rechts</div>'+lines(d.map((k,j)=>{ const v=k.g.vals; return `${k.ex?'★':(j+1)+')'} ${v.A} · ${v.B} · ${v.C} → ${v.AB} · ${v.BC} · ${v.AC}`; }))};
+    return {h:7.5+d.length*4.6,html:title+lines(d.map((k,j)=>`${k.ex?'★':(j+1)+')'} ${rowsOf(k.g)}`))};
+  });
+  const pages=[]; let cur=null;
+  const fresh=()=>{ cur={c:Array.from({length:cols},()=>[]),u:Array(cols).fill(0)}; pages.push(cur); };
+  fresh();
+  blocks.forEach(b=>{ let i=cur.u.findIndex(u=>u+b.h<=avail); if(i<0){ fresh(); i=0; } cur.c[i].push(b.html); cur.u[i]+=b.h+4; });
+  pages.forEach((pg,k)=>pages[k]=pg.c.filter(c=>c.length));
+  return pages.map((cs,k)=>`<div class="sheet${land?' land':''}">
+    <div class="sh">${ICONS.mix}<div><div class="ssub">Zahlenmauern · ${lbl()}</div><div class="stit">Lösungen <em>Übungsheft${pages.length>1?' · '+(k+1)+'/'+pages.length:''}</em></div></div></div>
+    <div style="display:flex;gap:${gap}mm;margin-top:4mm;align-items:flex-start">${cs.map(c=>`<div style="width:${colW}mm;display:flex;flex-direction:column;gap:4mm">${c.join('')}</div>`).join('')}</div>
+    <div class="sfoot"><span>Zahlenmauern · Lösungen</span><span>★ = Beispiel · Mauer: untere Reihe | … | Deckstein</span></div></div>`);
+}
+function wsBookletInfo(solPrint){
+  const N=Math.ceil((1+wsPages.length)/4)*4, sides=N/2, solS=WS.sol?solPrint:0;
+  return `Broschüre: ${N/4} Blatt Papier, ${sides} Druckseiten (A4 quer), Drucker: <b>Querformat, beidseitig, „oben nach unten“ wenden</b> (kurze Kante), dann in der Mitte falten – Deckblatt außen, Seiten 1–${wsPages.length} der Reihe nach${N>1+wsPages.length?', am Ende '+(N-1-wsPages.length)+' leere Seite'+(N-2-wsPages.length?'n':''):''}. An der Falzkante bleiben gut 2 cm frei zum Lochen.`
+    +(solS?` Lösungen: Druckseite ${sides+1}${solS>1?'–'+(sides+solS):''} (einseitig, im Druckdialog nur diese Seiten wählen).`:'')
+    +' Falls die Rückseiten auf dem Kopf stehen: die andere Wende-Richtung wählen.';
+}
+function wsRender(){
+  const bar=$('#sbar');
+  const btn=(on,label,act,extra='')=>`<button type="button" class="tool" aria-pressed="${on}" data-act="${act}" ${extra}>${label}</button>`;
+  const on=k=>WS.heft?WS.types.includes(k):WS.type===k;
+  const grp=g=>Object.entries(WSH).filter(([,x])=>x.grp===g).map(([k,x])=>btn(on(k),(WS.heft&&on(k)?'✓ ':'')+x.title,'type:'+k)).join('');
+  const bk=WS.heft&&WS.booklet, compact=WS.heft&&WS.compact, ts=selT();
+  const solSheets=!WS.sol?[]:compact?wsCompactSol(bk):wsPages.map((p,i)=>wsPage(p,true,WS.heft?i+1:0));
+  const solPrint=compact?solSheets.length:(bk?Math.ceil(solSheets.length/2):solSheets.length);
+  const pages=(WS.heft?1:0)+wsPages.length+solPrint, nH=hefteLoad().length;
+  bar.innerHTML=`<div class="stop"><h2>Arbeitsblätter</h2><button type="button" class="tool print" data-act="print">🖨 Drucken</button><button type="button" class="tool" data-act="save" aria-pressed="${wsUI.mode==='save'}">⭐ Merken</button><button type="button" class="tool" data-act="link">🔗 Link</button><button type="button" class="tool" data-act="list" aria-pressed="${wsUI.mode==='list'}">📂 Gemerkte Hefte${nH?' ('+nH+')':''}</button><button type="button" class="tool" data-act="close">Schließen</button></div>
+    ${wsUI.msg?`<p class="sinfo wsmsg">${esc(wsUI.msg)}</p>`:''}${wsUI.link?`<input id="wsLink" class="linkout" readonly value="${esc(wsUI.link)}" aria-label="Link">`:''}
+    ${wsExtraBar()}
+    <div class="srow"><span class="slab">Mauern</span>${grp('mauer')}</div>
+    <div class="srow"><span class="slab">Dreiecke</span>${grp('dreieck')}</div>
+    <div class="srow"><span class="slab">Entdecken</span>${grp('entd')}</div>
+    ${WS.heft?'<p class="sinfo">Übungsheft: mehrere Blätter antippen – die Seiten wechseln sich ab.</p>':''}
+    ${ts.some(t=>WSH[t].st)?`<div class="srow"><span class="slab">Stufen</span>${[3,4].map(n=>btn(WS.stufen===n,n+' Stufen','stufen:'+n,'style="min-width:70px;justify-content:center"')).join('')}</div>`:''}
+    ${ts.includes('entd')?'<p class="sinfo">Entdecker-Päckchen haben immer 3 Stufen.</p>':''}
+    <div class="srow"><span class="slab">Zahlenraum</span>${[10,20].map(n=>btn(WS.zr===n,'bis '+n,'zr:'+n,'style="min-width:70px;justify-content:center"')).join('')}
+      <span class="slab" style="min-width:0;margin-left:10px">Mit 0</span>${btn(!WS.nul,'nein','nul:0')}${btn(!!WS.nul,'ja','nul:1')}</div>
+    ${ts.some(t=>WSH[t].tri)?`<div class="srow"><span class="slab">Innen</span>${btn(WS.inner==='dots','Plättchen','inner:dots')}${btn(WS.inner==='num','Zahlen','inner:num')}</div>`:''}
+    ${ts.some(t=>WSH[t].st)&&WS.stufen===4&&WS.zr===10?'<p class="sinfo">Bei 4 Stufen im Zahlenraum 10 gibt es nur wenige verschiedene Mauern, einige kommen mehrfach vor. Mit Zahlenraum 20 oder mit 0 gibt es mehr.</p>':''}
+    <div class="srow"><span class="slab">Optionen</span><label><input type="checkbox" data-act="sol" ${WS.sol?'checked':''}> Lösungsblatt</label><button type="button" class="tool" data-act="new">🔀 Neue Zahlen</button></div>
+    <div class="srow"><span class="slab">Übungsheft</span>
+      <label><input type="checkbox" data-act="heft" ${WS.heft?'checked':''}> Mini-Übungsheft mit Deckblatt</label>
+      <label><input type="checkbox" data-act="booklet" ${WS.booklet&&WS.heft?'checked':''}> Als Broschüre (A5, gefaltet)</label>
+      ${WS.heft?`<label><input type="checkbox" data-act="compact" ${WS.compact?'checked':''} ${WS.sol?'':'disabled'}> Lösungen kompakt (auf wenigen Seiten)</label>`:''}</div>
+    ${WS.heft?`<div class="srow"><span class="slab">Seiten</span>${[3,5,7,9,11,15].map(n=>btn(WS.pages===n,n,'pages:'+n,'style="min-width:46px;justify-content:center"')).join('')}</div>
+    <p class="sinfo">Übungsseiten ohne Deckblatt${WS.types.length>WS.pages?` (mindestens ${WS.types.length}, eine je gewählte Blatt-Art)`:''}. 3, 7, 11 oder 15 füllen eine Broschüre ohne leere Seiten.</p>`:''}
+    <p class="sinfo">${bk?wsBookletInfo(solPrint):`${pages} Seite${pages===1?'':'n'} · A4 hoch · Beim Drucken „Ränder: keine“ bzw. „Skalierung 100 %“ wählen. Links bleibt ein breiterer Rand zum Lochen.`}</p>`;
+  const main=(WS.heft?[wsDeck()]:[]).concat(wsPages.map((p,i)=>wsPage(p,false,WS.heft?i+1:0)));
+  $('#wsPageSize').textContent=bk?'@media print{@page{size:A4 landscape;margin:0}}':'';
+  $('#spages').classList.toggle('landscape',bk);
+  if(bk){
+    const P=[...main]; while(P.length%4) P.push('<div class="sheet"></div>');
+    const N=P.length, two=(l,r)=>`<div class="swrap"><div class="aland"><div class="a5">${l}</div><div class="a5">${r||''}</div></div></div>`;
+    let out=''; for(let k=0;k<N/4;k++) out+=two(P[N-1-2*k],P[2*k])+two(P[2*k+1],P[N-2-2*k]);
+    if(compact) out+=solSheets.map(h=>`<div class="swrap">${h}</div>`).join('');
+    else for(let k=0;k<solSheets.length;k+=2) out+=two(solSheets[k],solSheets[k+1]);
+    $('#spages').innerHTML=out;
+  } else $('#spages').innerHTML=main.concat(solSheets).map(h=>`<div class="swrap">${h}</div>`).join('');
+  wsFit();
+}
+function wsFit(){ const sp=$('#spages'); if(!sp) return; const w=sp.clientWidth-24, mm=96/25.4; sp.style.setProperty('--f',Math.min(1,w/((sp.classList.contains('landscape')?297:210)*mm)).toFixed(4)); }
+const FA2WS={'mauer/ausrechnen':'aus','mauer/luecken':'luck','mauer/deckstein':'deck','dreieck/ausrechnen':'daus','dreieck/luecken':'dluck','dreieck/deckstein':'dluck'};
+function openSheets(st){
+  if(st&&st.types) Object.assign(WS,st);
+  else { WS.stufen=S.stufen; WS.zr=S.zr; WS.nul=S.nul?1:0; WS.inner=S.inner; WS.seed=newSeed(); WS.type=FA2WS[S.format+'/'+S.art]||'aus'; WS.types=[WS.type]; }
+  wsUI={mode:null,msg:'',link:''};
+  $('#settings').open=false; $('#sheets').hidden=false; document.body.style.overflow='hidden';
+  wsNew(); wsRender();
+}
+const TCODE={aus:'a',luck:'l',deck:'d',daus:'r',dluck:'u',entd:'e'};
+function heftCode(){
+  const ts=selT();
+  return ['1',ts.map(t=>TCODE[t]).join(''),WS.stufen,WS.zr,(WS.nul?'z':'')+(WS.inner==='num'?'n':'')+(WS.sol?'l':'')+(WS.heft?'h':'')+(WS.heft&&WS.booklet?'b':''),WS.pages,WS.seed.toString(36)].join('~');
+}
+function heftFrom(code){
+  try{
+    const [v,ts,sf,zr,fl,pg,sd]=String(code).split('~'); if(v!=='1') return null;
+    const types=Object.keys(WSH).filter(k=>[...ts].includes(TCODE[k]));
+    const stufen=+sf, z=+zr, seed=parseInt(sd,36), pages=+pg;
+    if(!types.length||types.length!==[...ts].length||![3,4].includes(stufen)||![10,20].includes(z)||!(seed>0)||![3,5,7,9,11,15].includes(pages)||!/^z?n?l?h?b?$/.test(fl)) return null;
+    return {type:types[0],types,stufen,zr:z,nul:fl.includes('z')?1:0,inner:fl.includes('n')?'num':'dots',sol:fl.includes('l'),heft:fl.includes('h'),booklet:fl.includes('b'),pages,seed};
+  }catch(e){ return null; }
+}
+const heftURL=code=>location.origin+location.pathname+'?heft='+code;
+const HKEY='zahlenmauern-hefte';
+let wsUI={mode:null,msg:'',link:''};
+function hefteLoad(){ try{ const l=JSON.parse(localStorage.getItem(HKEY)||'[]'); return Array.isArray(l)?l:[]; }catch(e){ return []; } }
+function hefteSave(l){ try{ localStorage.setItem(HKEY,JSON.stringify(l)); return true; }catch(e){ return false; } }
+function wsDefaultName(){
+  const ts=[...new Set(wsPages.map(p=>p.type))], d=new Date();
+  return (WS.heft?'Übungsheft':'Zahlenmauern '+WSH[WS.type].title)+(WS.heft&&ts.length===1?' '+WSH[ts[0]].title:'')+' · '+lbl()+' · '+d.getDate()+'.'+(d.getMonth()+1)+'.';
+}
+async function wsCopy(url){
+  wsUI.link=url; let ok=false;
+  try{ await navigator.clipboard.writeText(url); ok=true; }catch(e){}
+  wsUI.msg=ok?'✓ Link kopiert. Er öffnet genau dieses Heft – auf jedem Gerät.':'Link unten markieren und kopieren:';
+  wsRender();
+  if(!ok){ const i=$('#wsLink'); if(i){ try{ i.focus(); i.select(); if(document.execCommand('copy')){ wsUI.msg='✓ Link kopiert. Er öffnet genau dieses Heft – auf jedem Gerät.'; wsRender(); } }catch(e){} } }
+}
+function wsExtraBar(){
+  if(wsUI.mode==='save') return `<div class="srow"><span class="slab">Name</span><input id="wsName" class="wsname" maxlength="60" value="${esc(wsDefaultName())}" aria-label="Name für das Heft"><button type="button" class="tool" data-act="dosave">Merken</button><button type="button" class="tool" data-act="cancel">Abbrechen</button></div>
+    <p class="sinfo">Wird nur auf diesem Gerät gespeichert. Bitte keine vollständigen Kindernamen – z. B. „Gruppe Igel“ reicht.</p>`;
+  if(wsUI.mode==='list'){
+    const l=hefteLoad();
+    return `<div class="hlist">${l.length?l.map((h,i)=>`<div class="hitem"><span><b>${esc(h.name)}</b><small>${esc(h.date||'')}</small></span><button type="button" class="tool" data-act="hopen:${i}">Öffnen</button><button type="button" class="tool" data-act="hcopy:${i}">🔗 Link</button><button type="button" class="tool" data-act="hdel:${i}" aria-label="Löschen">✕</button></div>`).join(''):'<p class="sinfo">Noch keine Hefte gemerkt.</p>'}</div>`;
+  }
+  return '';
+}
+function closeSheets(){ $('#sheets').hidden=true; document.body.style.overflow=''; }
+$('#sbar').addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]'); if(!el) return; const [a,v]=el.dataset.act.split(':');
+  if(a==='print'){ window.print(); return; }
+  if(a==='link'){ wsUI.mode=null; wsCopy(heftURL(heftCode())); return; }
+  if(a==='save'){ wsUI={mode:wsUI.mode==='save'?null:'save',msg:'',link:''}; wsRender(); const i=$('#wsName'); if(i){ i.focus(); i.select(); } return; }
+  if(a==='list'){ wsUI={mode:wsUI.mode==='list'?null:'list',msg:'',link:''}; wsRender(); return; }
+  if(a==='cancel'){ wsUI.mode=null; wsRender(); return; }
+  if(a==='dosave'){ const name=($('#wsName').value||'').trim()||wsDefaultName(); const d=new Date(); const l=hefteLoad();
+    l.unshift({name,code:heftCode(),date:d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear()});
+    wsUI={mode:null,link:'',msg:hefteSave(l.slice(0,100))?`✓ Gemerkt als „${name}“. Zu finden unter „Gemerkte Hefte“.`:'Speichern ging nicht (Speicher voll oder privater Modus).'}; wsRender(); return; }
+  if(a==='hopen'){ const h=hefteLoad()[+v], st=h&&heftFrom(h.code); if(!st){ wsUI.msg='Dieses Heft lässt sich nicht mehr öffnen.'; wsRender(); return; }
+    Object.assign(WS,st); wsNew(); wsUI={mode:null,link:'',msg:`Geöffnet: „${h.name}“`}; wsRender(); $('#spages').scrollTop=0; return; }
+  if(a==='hcopy'){ const h=hefteLoad()[+v]; if(h) wsCopy(heftURL(h.code)); return; }
+  if(a==='hdel'){ const l=hefteLoad(), h=l[+v]; if(!h||!confirm(`„${h.name}“ löschen?`)) return; l.splice(+v,1); hefteSave(l); wsRender(); return; }
+  wsUI={mode:null,msg:'',link:''};
+  if(a==='close'){ closeSheets(); return; }
+  if(a==='sol'){ WS.sol=el.checked; wsRender(); return; }
+  if(a==='booklet'){ WS.booklet=el.checked; if(WS.booklet&&!WS.heft){ WS.heft=true; WS.types=[WS.type]; wsNew(); } wsRender(); return; }
+  if(a==='pages'){ WS.pages=+v; wsNew(); wsRender(); return; }
+  if(a==='compact'){ WS.compact=el.checked; wsRender(); return; }
+  if(a==='heft'){ WS.heft=el.checked; if(WS.heft) WS.types=[WS.type]; else WS.type=WS.types[0]; }
+  else if(a==='type'){
+    if(WS.heft){ const has=WS.types.includes(v); if(has&&WS.types.length===1) return; WS.types=has?WS.types.filter(x=>x!==v):Object.keys(WSH).filter(k=>k===v||WS.types.includes(k)); WS.type=WS.types[0]; }
+    else { WS.type=v; WS.types=[v]; }
+  }
+  else if(a==='stufen'){ WS.stufen=+v===4?4:3; }
+  else if(a==='zr'){ WS.zr=+v===20?20:10; }
+  else if(a==='nul'){ WS.nul=+v?1:0; }
+  else if(a==='inner'){ WS.inner=v==='num'?'num':'dots'; }
+  else if(a==='new') WS.seed=newSeed();
+  else return;
+  wsNew(); wsRender();
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#sheets').hidden) closeSheets(); });
+$('#sbar').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='wsName'){ e.preventDefault(); const b=document.querySelector('#sbar [data-act=dosave]'); if(b) b.click(); } });
+window.addEventListener('resize',wsFit);
+
 renderPanel();
 newTask();
 said=true;   /* ab jetzt werden auch Rückmeldungen vorgelesen, wenn „Vorlesen: An“ */
+try{ const hc=new URLSearchParams(location.search).get('heft'); const st=hc&&heftFrom(hc); if(st) openSheets(st); }catch(e){}
 })();
 </script>
 </body>
