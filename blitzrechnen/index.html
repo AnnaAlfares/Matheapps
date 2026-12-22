@@ -248,6 +248,8 @@ footer{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
   <div class="group" id="grpChange"><span>Dazu &amp; weg</span><div class="seg" id="setDir"></div><div class="seg" id="setStep"></div><span class="sublabel">Neue markieren mit</span><div class="seg" id="setMark"></div></div>
   <div class="group"><span>Zeigedauer</span><div class="seg" id="setTime"></div>
     <p class="small">„Lehrkraft“: Die Karte bleibt sichtbar, bis du auf „Verdecken“ tippst.</p></div>
+  <div class="group"><span>Nochmal zeigen</span><div class="seg list" id="setAgain"></div>
+    <p class="small">Zählt pro Karte. Ist die Grenze erreicht, bleibt das Bild stehen, bis du auf „Verdecken“ tippst.</p></div>
   <div class="group" id="grpNums"><span>Zahlen</span><div class="seg nums" id="setNums"></div>
     <div class="row" id="presets"></div></div>
   <div class="group"><span>Link für diese Einstellung</span>
@@ -281,7 +283,7 @@ footer{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
     ["neighbors","Nachbarzahlen: davor und danach?"],["double","Wie viele wären es doppelt so viele?"],
     ["half","Gerecht auf zwei Gruppen verteilen?"],["how","Wie hast du es so schnell gesehen?"]
   ];
-  const defaults={mode:"flash",field:10,animal:"fox",questions:["count","free","how"],qmode:"all",dir:"both",step:2,time:2,diceN:2,diceRows:1,diceColor:"red",diceColor2:"blue",diceMax:"10",fill20:"l",mark:"color",speak:"all",speakLast:"all",rate:"slow",
+  const defaults={mode:"flash",field:10,animal:"fox",questions:["count","free","how"],qmode:"all",dir:"both",step:2,time:2,again:3,diceN:2,diceRows:1,diceColor:"red",diceColor2:"blue",diceMax:"10",fill20:"l",mark:"color",speak:"all",speakLast:"all",rate:"slow",
     nums10:[1,2,3,4,5,6,7,8,9,10],nums20:[]};
   for(let i=5;i<=20;i++)defaults.nums20.push(i);
   let S=JSON.parse(JSON.stringify(defaults));
@@ -300,6 +302,7 @@ footer{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
     ["schritt","step",[["1",1],["2",2],["3",3]]],
     ["neu","mark",[["farbe","color"],["rahmen","frame"],["beides","both"]]],
     ["blitz","time",[["1",1],["2",2],["3",3],["5",5],["lehrkraft","manual"]]],
+    ["nochmal","again",[["1",1],["3",3],["unbegrenzt",0]]],
     ["wuerfel","diceN",[["1",1],["2",2],["3",3]]],
     ["reihen","diceRows",[["1",1],["2",2]]],
     ["farbe","diceColor",COL],["farbe2","diceColor2",COL],
@@ -412,7 +415,7 @@ footer{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
   }
 
   // ---------- card generators ----------
-  let lastDice="",bag=[],round=0,steps=[],idx=0,lastFlash=null,tId=null,anim=null;
+  let againN=0,lastDice="",bag=[],round=0,steps=[],idx=0,lastFlash=null,tId=null,anim=null;
   function fromBag(){
     const pool=nums();
     if(!bag.length){bag=pool.slice();for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}
@@ -522,11 +525,16 @@ footer{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
 
   // ---------- step engine ----------
   function stopTimer(){clearTimeout(tId);tId=null;if(anim){anim.cancel();anim=null}timer.classList.remove("on")}
-  function runFlash(card,label,then){
+  function updAgain(){
+    const left=S.again>0?S.again-againN:1;
+    again.hidden=!lastFlash||left<=0;
+    again.textContent=S.again>0&&left>0?"Nochmal zeigen ("+left+")":"Nochmal zeigen";
+  }
+  function runFlash(card,label,then,hold){
     stopTimer();document.querySelector("main").style.setProperty("--reserve","400px");ans.innerHTML="";again.hidden=true;
     show({cards:[card]});setQ([label||""]);hush();updHear();
     btn.textContent="Verdecken";
-    if(S.time!=="manual"){
+    if(S.time!=="manual"&&!hold){
       const ms=S.time*1000;timer.classList.add("on");
       if(bar.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches)anim=bar.animate([{transform:"scaleX(1)"},{transform:"scaleX(0)"}],{duration:ms,easing:"linear",fill:"forwards"});
       tId=setTimeout(then,ms);
@@ -538,13 +546,13 @@ footer{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
     stopTimer();pending=null;
     const s=steps[idx];
     meta.textContent=round?("Karte "+round):"";
-    if(s.t==="flash"){lastFlash=s;runFlash(s.card,s.label,()=>{idx++;run();});return;}
+    if(s.t==="flash"){lastFlash=s;againN=0;runFlash(s.card,s.label,()=>{idx++;run();});return;}
     ans.innerHTML="";
     document.querySelector("main").style.setProperty("--reserve",(s.reserve||400)+"px");
     if(s.t==="prompt"){
       show({cards:[s.coverCard||{size:S.field}],covered:true,coverText:s.cover});
       setQ(s.lines,s.hint);if(s.extra)ans.innerHTML=s.extra;
-      btn.textContent=s.btn;again.hidden=!!s.noAgain||!lastFlash;
+      btn.textContent=s.btn;updAgain();if(s.noAgain)again.hidden=true;
       say(s.lines.join(". ")+(s.hint?". "+s.hint:""));updHear();
     }else{
       show({cards:s.cards,tags:s.tags});setQ(s.lines);ans.innerHTML=s.chips;
@@ -576,7 +584,7 @@ footer{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
   });
   let wake=null;
   btn.addEventListener("click",()=>{next();if(!wake&&navigator.wakeLock)navigator.wakeLock.request("screen").then(w=>wake=w).catch(()=>{});});
-  again.addEventListener("click",()=>{if(!lastFlash)return;const back=idx;runFlash(lastFlash.card,lastFlash.label,()=>{idx=back;run();});});
+  again.addEventListener("click",()=>{if(!lastFlash||(S.again>0&&againN>=S.again))return;againN++;const back=idx;runFlash(lastFlash.card,lastFlash.label,()=>{idx=back;run();},S.again>0&&againN>=S.again);});
   document.addEventListener("keydown",e=>{
     if(!$("drawer").hidden){if(e.key==="Escape")closeS();return}
     if(e.key===" "||e.key==="ArrowRight"||e.key==="Enter"){e.preventDefault();next();}
@@ -607,6 +615,7 @@ footer{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
     setQMode:["qmode",[["all","alle auf einmal"],["one","eine pro Karte"]]],
     setDir:["dir",[["in","nur dazu"],["out","nur weg"],["both","beides"]]],
     setStep:["step",[[1,"1 Tier"],[2,"1–2 Tiere"],[3,"1–3 Tiere"]]],
+    setAgain:["again",[[3,"3-mal, dann bleibt das Bild stehen"],[1,"1-mal"],[0,"Unbegrenzt"]]],
     setTime:["time",[[1,"1 s"],[2,"2 s"],[3,"3 s"],[5,"5 s"],["manual","Lehrkraft"]]]
   };
   function buildSettings(){
