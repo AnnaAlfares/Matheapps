@@ -679,13 +679,15 @@ function wsPage(pg,sol,seite){
 }
 function wsDeck(){
   const types=[...new Set(wsPages.map(p=>p.type))], one=types.length===1, b=WSH[types[0]];
-  const big=one?ICONS[b.icon]:ICONS.mix;
+  // Titelbild nach Inhalt: nur Mauern, nur Dreiecke oder beides nebeneinander
+  const hasM=types.some(t=>WSH[t].icon==='mauer'), hasT=types.some(t=>WSH[t].icon==='tri'), both=hasM&&hasT;
+  const big=both?null:ICONS[hasT?'tri':'mauer'];
   const cnt=wsPages.length, many=cnt>7, ic=many?22:40, gap=many?2:4, rs=Math.min(12,Math.floor((many?178:150)/cnt-gap)), fs=Math.min(5,rs*.42);
   return `<div class="sheet"><div class="deck">
     <div class="ssub" style="margin-top:8mm">Zahlenmauern</div>
     <div style="font-size:15mm;font-weight:700;margin-top:4mm">Mein Übungsheft</div>
-    <div style="width:${ic}mm;height:${ic}mm;margin:${many?4:8}mm 0 ${many?3:5}mm">${big.replace('class="sico"',`style="width:${ic}mm;height:${ic}mm"`)}</div>
-    <div style="font-size:8mm;font-weight:700">${one?b.title:'Mit Zahlenmauern'}</div><div style="font-size:4.6mm;color:#374151">${lbl()}</div>
+    <div style="display:flex;gap:${ic*.3}mm;justify-content:center;margin:${many?4:8}mm 0 ${many?3:5}mm">${(both?[ICONS.mauer,ICONS.tri]:[big]).map(x=>`<div style="width:${ic}mm;height:${ic}mm">${x.replace('class="sico"',`style="width:${ic}mm;height:${ic}mm"`)}</div>`).join('')}</div>
+    <div style="font-size:8mm;font-weight:700">${one?b.title:both?'Zahlenmauern und Rechendreiecke':hasT?'Rechendreiecke':'Zahlenmauern'}</div><div style="font-size:4.6mm;color:#374151">${lbl()}</div>
     <div style="font-size:6mm;margin-top:${many?6:10}mm;width:160mm;display:flex;gap:3mm;align-items:flex-end"><span>Name:</span><span class="ln" style="flex:1"></span></div>
     <div style="margin-top:${many?6:10}mm;width:160mm;display:flex;flex-direction:column;gap:${gap}mm">${wsPages.map((p,i)=>`<div style="display:flex;align-items:center;gap:4mm;font-size:${fs}mm;text-align:left"><span style="width:${rs}mm;height:${rs}mm;border-radius:50%;border:.7mm solid #1f2937;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${i+1}</span><span style="width:${rs*.75}mm;height:${rs*.75}mm;flex:none">${ICONS[WSH[p.type].icon].replace('class="sico"',`style="width:${rs*.75}mm;height:${rs*.75}mm"`)}</span><span style="width:60mm;flex:none">${WSH[p.type].title}</span><span class="ln" style="flex:1;margin-bottom:1.5mm"></span><span style="width:${rs}mm;height:${rs}mm;border-radius:2mm;border:.7mm solid #1f2937;flex:none"></span></div>`).join('')}</div>
   </div><div class="sfoot"><span>Zahlenmauern · Übungsheft</span><span>Datum auf die Linie, fertige Seite abhaken</span></div></div>`;
