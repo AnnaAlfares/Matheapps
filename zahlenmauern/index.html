@@ -98,20 +98,34 @@ main{max-width:1100px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-rig
 @keyframes blinkc{50%{opacity:0}}
 @keyframes nope{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
 
-/* Rechendreieck */
-.tri{position:relative;width:100%;max-width:500px;margin:0 auto;aspect-ratio:1/.92;container-type:inline-size}
-.tri svg.lines{position:absolute;inset:0;width:100%;height:100%}
-.tri .st{position:absolute;flex:none;transform:translate(-50%,-50%);aspect-ratio:auto}
-.tri .st.i{width:30%;aspect-ratio:1;border-radius:18px;font-size:14cqw}
-.tri .st.s{width:22%;aspect-ratio:1.15/1;border-radius:12px;font-size:10.5cqw}
-.tri .st.s.g{background:var(--brick)}
-.tri .st.i.g{background:var(--paper);border-color:var(--chip-edge)}
-.tri .st.i.ok{background:var(--okbg);border-color:var(--ok)}
-.p-A{left:50%;top:17%}.p-B{left:16%;top:80%}.p-C{left:84%;top:80%}
-.p-AB{left:33%;top:48.5%}.p-BC{left:50%;top:80%}.p-AC{left:67%;top:48.5%}
-.dots{display:grid;grid-template-columns:repeat(5,1fr);gap:4%;width:90%;align-content:center}
-.dots i{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:var(--chip);border:2px solid var(--chip-edge)}
-@media (prefers-reduced-motion:reduce){.st.wrong,.st.act::after{animation:none}}
+/* Rechendreieck: ein SVG (viewBox), Größe kommt per CSS. Klassen: t-* */
+svg.tri{display:block;width:100%;height:auto;max-width:520px;margin:0 auto;font-family:inherit;user-select:none;-webkit-user-select:none}
+.tri [data-id]{cursor:pointer;outline:none}
+.tri [data-id][aria-disabled="true"]{cursor:default}
+.tri .rg{fill:var(--paper);stroke:none}
+.tri .in .rg{fill:var(--bg)}
+.tri .act .rg{fill:color-mix(in srgb,var(--acc) 22%,var(--paper))}
+.tri .ok .rg{fill:var(--okbg)}
+.tri .sh .rg{fill:var(--shownbg)}
+.tri .wrong .rg{fill:color-mix(in srgb,var(--hint) 22%,var(--paper))}
+.tri .hr .rg{fill:var(--redbg)}
+.tri .hb .rg{fill:var(--bluebg)}
+.tri .slot{fill:var(--paper);stroke:var(--muted);stroke-width:.7;stroke-dasharray:2 1.6}
+.tri .act .slot{stroke:var(--acc);stroke-width:1.2;stroke-dasharray:none}
+.tri .bx{fill:var(--brick);stroke:var(--brick-edge);stroke-width:.9}
+.tri .in .bx{fill:var(--paper);stroke:var(--muted);stroke-dasharray:2 1.6}
+.tri .act .bx{fill:var(--paper);stroke:var(--acc);stroke-width:1.6;stroke-dasharray:none}
+.tri .ok .bx{fill:var(--okbg);stroke:var(--ok);stroke-dasharray:none}
+.tri .sh .bx{fill:var(--shownbg);stroke:var(--acc);stroke-dasharray:none}
+.tri .wrong .bx{stroke:var(--hint);stroke-width:1.2}
+.tri .hs .bx{stroke:var(--ink);stroke-width:2;stroke-dasharray:none}
+.tri .tx{fill:var(--ink);font-weight:700;text-anchor:middle}
+.tri .ln{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.tri .dot{fill:var(--chip);stroke:var(--chip-edge);stroke-width:.5}
+.tri .caret{stroke:var(--ink);stroke-width:.7;animation:blinkc 1s steps(1) infinite}
+.tri .has .caret{display:none}
+.tri [data-id].wrong{animation:nope .4s}
+@media (prefers-reduced-motion:reduce){.st.wrong,.st.act::after,.tri .caret,.tri [data-id].wrong{animation:none}}
 .legal{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 20px}
 .legal a{color:var(--muted);display:inline-block;padding:12px 6px}
 </style>
@@ -284,6 +298,27 @@ function taskSpeech(){
 function setMsg(t,cls){ const m=$('#msg'); m.textContent=t; m.className='msg'+(cls?' '+cls:''); if(cls||said) say(t); }
 
 /* ---------- Zeichnen ---------- */
+/* Rechendreieck als SVG (viewBox 8 6 104 112, Einheit frei wählbar, z. B. mm für Arbeitsblätter).
+   d[id] = {t: Text, dots: Anzahl Plättchen, cls: Zustandsklassen, slot: Eingabekästchen zeigen, dis: nicht antippbar, label}.
+   Ohne d-Angaben entsteht ein leeres Dreieck. Größe und Farben kommen per CSS (.tri). */
+const TRI={ap:[60,10],bl:[12,93.1],br:[108,93.1],ce:[60,65.4],
+  inner:{A:[60,47],B:[41,79],C:[79,79]}, side:{AB:[23.9,44.6],AC:[96.1,44.6],BC:[60,107.1]}, bw:17,
+  reg:{A:'60,10 36,51.6 60,65.4 84,51.6',B:'12,93.1 60,93.1 60,65.4 36,51.6',C:'108,93.1 60,93.1 60,65.4 84,51.6'}};
+function triSVG(d,attr){
+  d=d||{}; const f=n=>Math.round(n*100)/100; let o='<svg class="tri" viewBox="8 6 104 112" '+(attr||'')+'>';
+  ['A','B','C'].forEach(id=>{ const e=d[id]||{}, [x,y]=TRI.inner[id];
+    o+='<g data-id="'+id+'" class="'+(e.cls||'')+'"'+(e.dis?' aria-disabled="true"':'')+' role="button" tabindex="0" aria-label="'+(e.label||'')+'"><polygon class="rg" points="'+TRI.reg[id]+'"/>';
+    if(e.dots){ const n=e.dots, cols=Math.min(n,5), rows=n>5?2:1, st=6.4;
+      for(let i=0;i<n;i++) o+='<circle class="dot" cx="'+f(x-(cols-1)*st/2+(i%5)*st)+'" cy="'+f(y-(rows-1)*st/2+Math.floor(i/5)*st)+'" r="2.7"/>'; }
+    else{ if(e.slot) o+='<rect class="slot" x="'+(x-12)+'" y="'+(y-8)+'" width="24" height="16" rx="3.5"/>';
+      o+='<text class="tx" x="'+x+'" y="'+(y+4)+'" font-size="13">'+(e.t||'')+'</text>'; if(e.slot) o+='<line class="caret" x1="'+(x+(String(e.t||'').length*4.2+2))+'" x2="'+(x+(String(e.t||'').length*4.2+2))+'" y1="'+(y-5)+'" y2="'+(y+5)+'"/>'; }
+    o+='</g>'; });
+  o+='<polygon class="ln" points="60,10 12,93.1 108,93.1" stroke-width="2.4" fill="none"/><path class="ln" d="M36 51.6L60 65.4L84 51.6M60 65.4V93.1" stroke-width="1.5"/>';
+  ['AB','AC','BC'].forEach(id=>{ const e=d[id]||{}, [x,y]=TRI.side[id], w=TRI.bw;
+    o+='<g data-id="'+id+'" class="'+(e.cls||'')+'"'+(e.dis?' aria-disabled="true"':'')+' role="button" tabindex="0" aria-label="'+(e.label||'')+'"><rect class="bx" x="'+f(x-w/2)+'" y="'+f(y-w/2)+'" width="'+w+'" height="'+w+'" rx="3"/>'
+      +'<text class="tx" x="'+x+'" y="'+f(y+3.6)+'" font-size="10.5">'+(e.t||'')+'</text></g>'; });
+  return o+'</svg>';
+}
 function stoneText(c){ return known(c)?String(c.val):c.typed; }
 function mkStone(c,extra){
   const b=document.createElement('button'); b.type='button'; b.dataset.id=c.id;
@@ -293,11 +328,8 @@ function mkStone(c,extra){
   if(act===c.id&&!done) cl+=' act'+(c.typed?' has':'');
   if(hl[c.id]) cl+=' '+hl[c.id];
   b.className=cl;
-  const dots=!isM()&&S.inner==='dots'&&isIn(c.id)&&c.given;
-  if(dots){ const d=document.createElement('span'); d.className='dots'; for(let i=0;i<c.val;i++) d.appendChild(document.createElement('i')); b.appendChild(d); }
-  else b.textContent=stoneText(c);
-  const nm=isM()?'Stein, Reihe '+(+c.id.slice(1,c.id.indexOf('c'))+1)+', Platz '+(+c.id.slice(c.id.indexOf('c')+1)+1):((isIn(c.id)?'Feld ':'Seite ')+DNAME[c.id]);
-  b.setAttribute('aria-label',nm+': '+(dots?c.val+' Plättchen':(stoneText(c)||'leer')));
+  b.textContent=stoneText(c);
+  b.setAttribute('aria-label','Stein, Reihe '+(+c.id.slice(1,c.id.indexOf('c'))+1)+', Platz '+(+c.id.slice(c.id.indexOf('c')+1)+1)+': '+(stoneText(c)||'leer'));
   if(known(c)) b.setAttribute('aria-disabled','true');
   b.onclick=()=>pick(c.id);
   return b;
@@ -309,13 +341,17 @@ function render(){
     bd.style.setProperty('--n',L.n); bd.style.setProperty('--g',L.n===4?'5px':'7px'); bd.className='board';
     for(let r=L.n-1;r>=0;r--){ const row=document.createElement('div'); row.className='mrow'; for(let c=0;c<L.n-r;c++) row.appendChild(mkStone(cell('r'+r+'c'+c))); bd.appendChild(row); }
   }else{
-    bd.style.setProperty('--n',3.4); bd.className='board';
-    const t=document.createElement('div'); t.className='tri';
-    t.innerHTML='<svg class="lines" viewBox="0 0 100 92" aria-hidden="true"><polygon points="50,15.6 16,73.6 84,73.6" fill="none" stroke="var(--line)" stroke-width="2.2" stroke-linejoin="round"/></svg>';
-    L.ids.forEach(id=>{ const s=mkStone(cell(id),'p-'+id+(isIn(id)?' i':' s')); t.appendChild(s); });
-    bd.appendChild(t);
+    bd.style.setProperty('--n',3.7); bd.className='board';
+    const d={}; L.ids.forEach(id=>{ const c=cell(id), dots=S.inner==='dots'&&isIn(id)&&c.given;
+      let cl=c.shown?'sh':c.ok?'ok':c.given?'g':'in';
+      if(c.wrong) cl+=' wrong'; if(act===id&&!done) cl+=' act'+(c.typed?' has':''); if(hl[id]) cl+=' '+hl[id];
+      d[id]={t:dots?'':stoneText(c),dots:dots?c.val:0,cls:cl,slot:!known(c),dis:known(c),
+        label:(isIn(id)?'Feld ':'Seite ')+DNAME[id]+': '+(dots?c.val+' Plättchen':(stoneText(c)||'leer'))}; });
+    bd.innerHTML=triSVG(d);
   }
 }
+$('#board').addEventListener('click',e=>{ const g=e.target.closest&&e.target.closest('svg.tri [data-id]'); if(g) pick(g.dataset.id); });
+$('#board').addEventListener('keydown',e=>{ const g=e.target.closest&&e.target.closest('svg.tri [data-id]'); if(g&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); e.stopPropagation(); pick(g.dataset.id); } });
 function acts(){
   const k=$('#keypad'), a=$('#acts'); k.innerHTML=''; a.innerHTML='';
   k.classList.toggle('off',done);
@@ -375,7 +411,7 @@ function check(){
   const left=T.cells.filter(c=>!known(c));
   if(!left.length){
     done=true; act=null; render(); acts();
-    setMsg(T.shownAny?'Die '+noun()+' ist fertig. Die lila '+(isM()?'Steine':'Felder')+' hast du mit Hilfe gelöst. Das nächste Mal klappt es noch besser!':'Super, alle '+(isM()?'Steine':'Felder')+' stimmen! Die '+noun()+' ist fertig.','good'); return;
+    setMsg(T.shownAny?(isM()?'Die ':'Das ')+noun()+' ist fertig. Die lila '+(isM()?'Steine':'Felder')+' hast du mit Hilfe gelöst. Das nächste Mal klappt es noch besser!':'Super, alle '+(isM()?'Steine':'Felder')+' stimmen! Die '+noun()+' ist fertig.','good'); return;
   }
   let t=right===0&&wrong.length?'Noch keine Zahl stimmt.':right===1?'1 ist richtig.':right+' sind richtig.';
   if(!wrong.length) t=right===1?'1 ist richtig. Weiter so!':right+' sind richtig. Weiter so!';
