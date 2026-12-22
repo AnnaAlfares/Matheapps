@@ -172,10 +172,10 @@ main{max-width:1200px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-rig
 .sheet .stask{font-size:4.8mm;font-weight:700;margin:0 0 1mm 4mm;display:flex;align-items:center;gap:2mm}
 .sheet .snote{font-size:3.2mm;color:#6b7280;margin:0 0 3mm}
 .sheet .ngrid{display:grid;grid-template-columns:1fr 1fr;gap:5mm 10mm;margin-top:2mm}
-.sheet .nrow{position:relative;display:flex;align-items:center;justify-content:center;gap:4mm;font-size:7mm}
+.sheet .nrow{position:relative;display:flex;align-items:center;justify-content:center;gap:4mm;font-size:8.5mm}
 .sheet .sidx2{position:absolute;left:0;font-size:4.4mm;color:#b45309}
-.sheet .nbx{display:inline-flex;align-items:center;justify-content:center;min-width:13mm;height:11mm;border:.35mm solid #1f2937;border-radius:1mm;font-weight:700;font-size:6mm}
-.sheet .stask .nbx{min-width:11mm;height:9mm;font-size:5mm}
+.sheet .nbx{display:inline-flex;align-items:center;justify-content:center;min-width:17mm;height:14mm;border:.35mm solid #1f2937;border-radius:1mm;font-weight:700;font-size:7.7mm}
+.sheet .stask .nbx{min-width:14mm;height:11.5mm;font-size:6.4mm}
 .sheet .nbx.sol{color:#6b7280;font-style:italic}
 .sheet .cbl{display:flex;flex-direction:column;font-size:3.4mm;line-height:4.4mm}
 .sheet .cbl.small{font-size:2.9mm;line-height:4.2mm}
@@ -226,7 +226,7 @@ try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='ob
 
 /* ---------- Einstellungen per Link (nur für diese Sitzung, wird nicht gespeichert) ---------- */
 const LP=[['spiel','mode',[['zeigen','zeigen'],['welche','welche'],['nachbarn','nachbarn'],['schaetzen','schaetzen'],['luecken','luecken']]],
-  ['luecken','gaps',[['2',2],['3',3],['4',4],['5',5],['alle','alle']]],
+  ['luecken','gaps',[['2',2],['3',3],['4',4],['5',5],['6',6],['8',8],['alle','alle']]],
   ['zr','zr',[['5',5],['6',6],['7',7],['8',8],['9',9],['10',10],['20',20],['100',100]]],
   ['raum','raum',[['10',10],['20',20],['50',50],['100',100]]],
   ['beschriftung','labels',[['alle','alle'],['fuenfer','fuenfer'],['zehner','zehner'],['ende','ende'],['einige','einige']]],
@@ -242,7 +242,7 @@ const LINK=(()=>{
   return true;
 })();
 function save(){ if(LINK) return; try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
-function fixLabels(){ if(![10,20,50,100].includes(S.raum)||S.raum<=S.zr) S.raum=100; if(!okLabels(S.zr).includes(S.labels)) S.labels=S.zr===100?'zehner':'alle'; if(![1,2,3].includes(S.giv)) S.giv=2; if(![2,3,4,5,'alle'].includes(S.gaps)) S.gaps=3; }
+function fixLabels(){ if(![10,20,50,100].includes(S.raum)||S.raum<=S.zr) S.raum=100; if(!okLabels(S.zr).includes(S.labels)) S.labels=S.zr===100?'zehner':'alle'; if(![1,2,3].includes(S.giv)) S.giv=2; if(![2,3,4,5,6,8,'alle'].includes(S.gaps)) S.gaps=3; }
 fixLabels();
 const linkURL=()=>location.origin+location.pathname+'?'+LP.map(([p,k,o])=>p+'='+o.find(x=>x[1]===S[k])[0]).join('&')+(S.rnd?'&raum='+S.raum+'&anfang=zufall':S.start?'&anfang='+S.start:'');
 
@@ -276,12 +276,19 @@ function pickGiv(t){
   a.forEach(v=>{ if(g.length<n&&!g.includes(v)) g.push(v); });
   return g.sort((x,y)=>x-y);
 }
-// Lücken füllen: Stellen der Kästchen. Nicht die vorgegebenen Zahlen; sonst nur beschriftete Zahlen (der Anfang bleibt stehen).
-// Länge 100: nur Zehner/Fünfer, höchstens 5; Länge 20: höchstens 8. Möglichst nicht nebeneinander.
+// Lücken füllen: Stellen der Kästchen. Nicht die vorgegebenen Zahlen. Bis Länge 20 kann jede Zahl des Strahls ein Kästchen sein,
+// auch unbeschriftete (z. B. 13 bei „Nur Zehner“); die beschrifteten Zahlen bleiben zur Orientierung stehen.
+// Bei „Alle Zahlen“ bleiben nur Anfang und Ende stehen. „Alle“ = jede freie Stelle. Länge 100: nur Zehner/Fünfer, höchstens 5.
+// Möglichst nicht nebeneinander.
 function pickGaps(giv){
   const len=S.zr, ein=isEinige(), c=[];
-  for(let v=lo;v<=max();v++){ if(giv.includes(v)) continue; if(ein||(v!==lo&&isLabeled(v))) c.push(v); }
-  const pool=len===100?c.filter(v=>v%5===0):c, cap=len===100?5:len===20?8:99;
+  for(let v=lo;v<=max();v++){
+    if(giv.includes(v)) continue;
+    if(len===100){ if(v!==lo&&isLabeled(v)) c.push(v); }
+    else if(ein||(S.labels==='alle'?v!==lo&&v!==max():!isLabeled(v))) c.push(v);
+  }
+  const pool=len===100?c.filter(v=>v%5===0):c, cap=len===100?5:99;
+  if(len<100&&S.gaps==='alle') return pool;
   const n=Math.min(S.gaps==='alle'?cap:S.gaps,cap,pool.length);
   const a=[...pool]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
   if(len===100) a.sort((x,y)=>(x%10?1:0)-(y%10?1:0)); // Zehner zuerst
@@ -317,7 +324,7 @@ function drawLine(svg,from,to,opts){
   if(opts.gaps&&opts.gaps.length){
     bw=Math.max(46,String(to).length*17+16); boxTop=y+20+opts.fs+(opts.stagger?opts.fs+3:0)+12;
     const ends=[]; gapL=opts.gaps.map(b=>{ const x=Math.max(bw/2+2,Math.min(W-bw/2-2,pad+(b.v-from)*step)); let r=0;
-      while(r<3&&ends[r]!=null&&x-bw/2<ends[r]+6) r++; if(r>2) r=ends.map((e,i)=>[e,i]).sort((a,b)=>a[0]-b[0])[0][1];
+      while(ends[r]!=null&&x-bw/2<ends[r]+6) r++;
       ends[r]=x+bw/2; return {...b,x,r}; });
     H=boxTop+ends.length*(bh+6)+2;
   }
@@ -566,7 +573,7 @@ function renderPanel(){
   if(LINK){ const n=document.createElement('p'); n.className='linknote'; n.innerHTML='Diese Einstellungen kommen aus einem Link und werden nicht gespeichert. <a href="./">Eigene Einstellungen öffnen</a>'; p.appendChild(n); }
   seg(p,'Spielart','mode',MODES);
   hint(p,'Zahl zeigen: Zahl auf dem Strahl antippen, mit ◀ ▶ genau einstellen. Welche Zahl?: Der Pfeil zeigt auf eine Zahl. Nachbarzahlen: Zahl davor und danach. Schätzen: Nur Anfang und Ende sind beschriftet. Lücken füllen: Zahlen in leere Kästchen schreiben.');
-  if(S.mode==='luecken'){ seg(p,'Lücken','gaps',[[2,'2'],[3,'3'],[4,'4'],[5,'5'],['alle','Alle']]); hint(p,S.zr===100?'Bei Länge 100 sind nur Zehner Lücken (höchstens 5). Die Lupe ist hier aus.':S.zr===20?'Bei Länge 20 gibt es höchstens 8 Lücken.':'Wie viele Zahlen fehlen am Strahl? „Alle“: jede beschriftete Zahl wird zur Lücke.'); }
+  if(S.mode==='luecken'){ seg(p,'Lücken','gaps',[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6'],[8,'8'],['alle','Alle']]); hint(p,S.zr===100?'Bei Länge 100 sind nur Zehner Lücken (höchstens 5). Die Lupe ist hier aus.':'Wie viele Zahlen fehlen am Strahl? Auch Zahlen ohne Beschriftung können fehlen. „Alle“: jede Zahl ohne Beschriftung wird ein Kästchen, bei „Alle Zahlen“ bleiben nur Anfang und Ende stehen.'); }
   seg(p,'Länge des Strahls','zr',[[5,'5'],[6,'6'],[7,'7'],[8,'8'],[9,'9'],[10,'10'],[20,'20'],[100,'100']]);
   h2(p,'Anfang des Strahls');
   const ar=document.createElement('div'); ar.className='row';
@@ -681,8 +688,10 @@ function wsGen(t){
 /* Zahlenstrahl in mm. o: lo, hi, w, top, lab(v), boxes [{v,txt,cls}], arrows [{v,txt,cls}], dots [v], hops [{a,b,cls}], band [a,b] */
 function sP(o){
   const n=o.hi-o.lo, pad=5, right=9, w=o.w||176, step=(w-pad-right)/n, X=v=>pad+(v-o.lo)*step, y=o.top||12;
-  const fs=n<=10?4.8:n<=20?3.9:3.2, bs=n<=10?9:n<=20?7:6.4;
-  const boxV=new Set((o.boxes||[]).map(b=>b.v));
+  const fs=n<=10?4.8:n<=20?3.9:3.2, bs=n<=10?11.5:n<=20?9:8.2, rg=1.6; // Schreibkästchen (bs) ca. 28 % größer als früher; wo sie sich berühren würden, in weiteren Reihen
+  const boxV=new Set((o.boxes||[]).map(b=>b.v)), brow={}, bend=[];
+  (o.boxes||[]).slice().sort((a,b)=>a.v-b.v).forEach(b=>{ let r=0; while(bend[r]!=null&&X(b.v)-bs/2<bend[r]+.8) r++; bend[r]=X(b.v)+bs/2; brow[b.v]=r; });
+  const nR=Math.max(1,bend.length);
   let g='';
   if(!o.empty) for(let z=Math.floor(o.lo/10)*10;z<o.hi;z+=10){ const a=Math.max(o.lo,z), b=Math.min(o.hi,z+10); g+=`<rect x="${X(a)}" y="${y-3.2}" width="${X(b)-X(a)}" height="6.4" fill="${(z/10)%2?'#f6f8f6':'#e9efe9'}"/>`; }
   if(o.band) g+=`<rect x="${X(o.band[0])}" y="${y-4.2}" width="${X(o.band[1])-X(o.band[0])}" height="8.4" fill="none" stroke="${SOLC}" stroke-width=".35" stroke-dasharray="1 .8"/>`;
@@ -691,15 +700,16 @@ function sP(o){
     g+=`<line x1="${X(v)}" y1="${y-l}" x2="${X(v)}" y2="${y+l}" stroke="${INK}" stroke-width="${big?.55:mid?.45:(step<3?.2:.3)}"/>`;
     if(!boxV.has(v)&&o.lab(v)) g+=`<text x="${X(v)}" y="${y+4.2+fs*.75}" text-anchor="middle" font-size="${fs}" font-weight="${big?700:400}" fill="${INK}" font-family="Andika,sans-serif">${v}</text>`; }
   (o.boxes||[]).forEach(b=>{ const x=X(b.v);
-    g+=`<line x1="${x}" y1="${y+1.5}" x2="${x}" y2="${y+3.6}" stroke="${INK}" stroke-width=".3"/><rect x="${x-bs/2}" y="${y+3.6}" width="${bs}" height="${bs}" rx=".8" fill="#fff" stroke="${INK}" stroke-width=".35"/>`;
-    if(b.txt!==''&&b.txt!=null) g+=`<text x="${x}" y="${y+3.6+bs/2}" text-anchor="middle" dominant-baseline="central" font-size="${Math.min(fs*1.1,bs*.62)}" font-weight="700" fill="${b.cls==='sol'?SOLC:INK}" ${b.cls==='sol'?'font-style="italic"':''} font-family="Andika,sans-serif">${b.txt}</text>`; });
+    const bt=y+3.6+brow[b.v]*(bs+rg);
+    g+=`<line x1="${x}" y1="${y+1.5}" x2="${x}" y2="${bt}" stroke="${INK}" stroke-width=".3"/><rect x="${x-bs/2}" y="${bt}" width="${bs}" height="${bs}" rx=".8" fill="#fff" stroke="${INK}" stroke-width=".35"/>`;
+    if(b.txt!==''&&b.txt!=null) g+=`<text x="${x}" y="${bt+bs/2}" text-anchor="middle" dominant-baseline="central" font-size="${Math.min(fs*1.3,bs*.62)}" font-weight="700" fill="${b.cls==='sol'?SOLC:INK}" ${b.cls==='sol'?'font-style="italic"':''} font-family="Andika,sans-serif">${b.txt}</text>`; });
   (o.hops||[]).forEach(h=>{ const d=h.b>h.a?1:-1, col=h.cls==='sol'?SOLC:INK; for(let v=h.a;v!==h.b;v+=d){ const x1=X(v),x2=X(v+d),hh=Math.min(5,Math.abs(x2-x1)*.55+1.5);
     g+=`<path d="M${x1} ${y-.8} Q${(x1+x2)/2} ${y-.8-hh*1.7} ${x2} ${y-.8}" fill="none" stroke="${col}" stroke-width=".4"/><path d="M${x2} ${y-.8} l${-d*1.1} -1.1 l${d*.2} 1.4 z" fill="${col}"/>`; } });
   (o.dots||[]).forEach(v=>{ g+=`<circle cx="${X(v)}" cy="${y}" r="1.3" fill="${INK}"/>`; });
   (o.arrows||[]).forEach(a=>{ const x=X(a.v), col=a.cls==='sol'?SOLC:INK;
     g+=`<line x1="${x}" y1="${y-9}" x2="${x}" y2="${y-2.2}" stroke="${col}" stroke-width=".5"/><path d="M${x} ${y-1} l-1.5 -2.6 h3 z" fill="${col}"/>`;
     if(a.txt!=null) g+=`<text x="${x}" y="${y-10.2}" text-anchor="middle" font-size="3.6" font-weight="700" fill="${col}" ${a.cls==='sol'?'font-style="italic"':''} font-family="Andika,sans-serif">${a.txt}</text>`; });
-  const H=y+3.6+Math.max(bs,fs+1)+1;
+  const H=y+3.6+(o.boxes&&o.boxes.length?nR*bs+(nR-1)*rg:Math.max(n<=10?9:n<=20?7:6.4,fs+1))+1;
   return `<svg viewBox="0 0 ${w} ${H}" style="width:${w}mm;height:${H}mm;display:block;overflow:visible">${g}</svg>`;
 }
 const exMark=ex=>ex?'<span class="sidx">★</span>':'';
@@ -718,7 +728,7 @@ function wsBody(d,sol,t){
   }
   if(t==='weiter') return d.map(s=>`<div class="strow" ${gapStyle(t)}>${exMark(s.ex)}<div class="stask">${s.back?'◀ rückwärts':'vorwärts ▶'}</div>${sP({lo:s.lo,hi:s.hi,top:4,lab:()=>false,boxes:range(s.lo,s.hi).map(v=>({v,txt:s.ex||s.giv.includes(v)||sol?v:'',cls:s.ex||s.giv.includes(v)?'ex':'sol'}))})}</div>`).join('');
   // Hüpfen
-  return d.map(s=>`<div class="strow">${exMark(s.ex)}<div class="stask">${s.s} ${s.op} ${s.j} = <span class="nbx${!s.ex&&sol?' sol':''}">${s.ex||sol?s.tg:''}</span></div>${sP({lo:s.lo,hi:s.hi,top:9,lab:v=>labRule(v,s.lo,s.hi)||v===s.s,dots:[s.s],hops:s.ex?[{a:s.s,b:s.tg}]:sol?[{a:s.s,b:s.tg,cls:'sol'}]:[]})}</div>`).join('');
+  return d.map(s=>`<div class="strow" style="margin-bottom:${WS.len<=10?3:4}mm">${exMark(s.ex)}<div class="stask">${s.s} ${s.op} ${s.j} = <span class="nbx${!s.ex&&sol?' sol':''}">${s.ex||sol?s.tg:''}</span></div>${sP({lo:s.lo,hi:s.hi,top:9,lab:v=>labRule(v,s.lo,s.hi)||v===s.s,dots:[s.s],hops:s.ex?[{a:s.s,b:s.tg}]:sol?[{a:s.s,b:s.tg,cls:'sol'}]:[]})}</div>`).join('');
 }
 const ICONS={
   box:`<svg class="sico" viewBox="0 0 40 40"><path d="M3 15h32" stroke="#1f2937" stroke-width="2.4" stroke-linecap="round"/><path d="M37 15l-4-2.5v5z" fill="#1f2937"/><path d="M7 11v8M15 11v8M23 11v8M31 11v8" stroke="#1f2937" stroke-width="2"/><rect x="11" y="23" width="9" height="9" fill="none" stroke="#1f2937" stroke-width="2"/><path d="M15 19v4" stroke="#1f2937" stroke-width="1.6"/></svg>`,
@@ -765,7 +775,7 @@ function wsCompactSol(land){
     const lines=arr=>`<div class="cbl">${arr.map(x=>`<span>${x}</span>`).join('')}</div>`;
     if(t==='eintragen') return {h:7.5+d.length*4.6,html:title+lines(d.map((s,k)=>(s.ex?'★ ':(k)+') ')+s.tg.join(' · ')))};
     if(t==='pfeile'||t==='schaetzen'){ const mini=d.map((s,k)=>`<div class="cbs"><span>${s.ex?'★':k+')'}</span>${sP({lo:s.lo,hi:s.hi,w:colW-6,top:10,empty:t==='schaetzen',lab:v=>v===s.lo||v===s.hi||(t!=='schaetzen'&&WS.len<100&&v%10===0),arrows:s.tg.map(v=>({v,txt:v,cls:'sol'}))})}</div>`).join('');
-      return {h:7.5+d.length*(WS.len<=10?26:19),html:title+mini}; }
+      return {h:7.5+d.length*(WS.len<=10?26:WS.len===20?23:22),html:title+mini}; }
     if(t==='nachbarn') return {h:7.5+Math.ceil(d.items.length/2)*4.6,html:title+`<div class="cbb">${d.items.map(it=>`<span>${it.ex?'★ ':''}${it.n-1} <b>${it.n}</b> ${it.n+1}</span>`).join('')}</div>`};
     if(t==='weiter') return {h:7.5+d.length*4.4,html:title+`<div class="cbl small">${d.map(s=>`<span>${s.ex?'★ ':''}${range(s.lo,s.hi).join(' ')}</span>`).join('')}</div>`};
     return {h:7.5+Math.ceil(d.length/2)*4.6,html:title+`<div class="cbb">${d.map(s=>`<span>${s.ex?'★ ':''}${s.s} ${s.op} ${s.j} = <b>${s.tg}</b></span>`).join('')}</div>`};
@@ -808,7 +818,7 @@ function wsRender(){
     <p class="sinfo">${WS.rnd?`Jeder Strahl zeigt einen anderen Ausschnitt mit ${WS.len} Schritten (zwischen 0 und ${wsZR()}).`:`Strahl von ${WS.start} bis ${WS.start+WS.len}.`}</p>
     <div class="srow"><span class="slab">Beschriftung</span>${[['alle','Alle Zahlen'],['fuenfer','Fünfer und Zehner'],['zehner','Nur Zehner'],['ende','Nur Anfang und Ende'],['einige','Nur einige Zahlen']].filter(([v])=>okLab(WS.len).includes(v)).map(([v,t])=>btn(WS.labels===v,t,'lab:'+v)).join('')}</div>
     ${WS.labels==='einige'?`<div class="srow"><span class="slab">Vorgegebene Zahlen</span>${[1,2,3].map(n=>btn(WS.giv===n,n,'giv:'+n,'style="min-width:52px;justify-content:center"')).join('')}</div><p class="sinfo">Jeder Strahl bekommt andere vorgegebene Zahlen. Gilt beim Blatt „Zahlen eintragen“${(WS.heft?WS.types:[WS.type]).some(k=>k!=='eintragen')?'; die anderen Blätter zeigen alle Zahlen':''}.</p>`:''}
-    ${(WS.heft?WS.types.includes('eintragen'):WS.type==='eintragen')?`<div class="srow"><span class="slab">Lücken pro Strahl</span>${btn(WS.gaps==='auto','Automatisch','gaps:auto')}${[2,3,4,5,6].map(n=>btn(WS.gaps===n,n,'gaps:'+n,'style="min-width:52px;justify-content:center"')).join('')}${btn(WS.gaps==='alle','Alle','gaps:alle')}</div><p class="sinfo">Gilt beim Blatt „Zahlen eintragen“. Wo weniger Stellen möglich sind, gibt es weniger Kästchen.</p>`:''}
+    ${(WS.heft?WS.types.includes('eintragen'):WS.type==='eintragen')?`<div class="srow"><span class="slab">Lücken pro Strahl</span>${btn(WS.gaps==='auto','Automatisch','gaps:auto')}${[2,3,4,5,6,8].map(n=>btn(WS.gaps===n,n,'gaps:'+n,'style="min-width:52px;justify-content:center"')).join('')}${btn(WS.gaps==='alle','Alle','gaps:alle')}</div><p class="sinfo">Gilt beim Blatt „Zahlen eintragen“. Wo weniger Stellen möglich sind, gibt es weniger Kästchen.</p>`:''}
     <div class="srow"><span class="slab">Optionen</span><label><input type="checkbox" data-act="sol" ${WS.sol?'checked':''}> Lösungsblatt</label><button type="button" class="tool" data-act="new">🔀 Neue Zahlen</button></div>
     <div class="srow"><span class="slab">Übungsheft</span>
       <label><input type="checkbox" data-act="heft" ${WS.heft?'checked':''}> Mini-Übungsheft mit Deckblatt</label>
@@ -834,7 +844,7 @@ function wsFit(){ const sp=$('#spages'); if(!sp) return; const w=sp.clientWidth-
 const MODE2WS={zeigen:'pfeile',welche:'eintragen',nachbarn:'nachbarn',schaetzen:'schaetzen',luecken:'eintragen'};
 function openSheets(st){
   if(st&&st.types) Object.assign(WS,st);
-  else { WS.len=S.zr; WS.start=S.start; WS.rnd=!!S.rnd; WS.labels=okLab(S.zr).includes(S.labels)?S.labels:(S.zr===100?'zehner':'alle'); WS.zr=S.rnd&&S.raum>S.zr?S.raum:100; WS.giv=[1,2,3].includes(S.giv)?S.giv:2; WS.seed=newSeed(); WS.type=MODE2WS[S.mode]||'eintragen'; WS.types=[WS.type]; WS.gaps=S.mode==='luecken'&&[2,3,4,5,'alle'].includes(S.gaps)?S.gaps:'auto'; }
+  else { WS.len=S.zr; WS.start=S.start; WS.rnd=!!S.rnd; WS.labels=okLab(S.zr).includes(S.labels)?S.labels:(S.zr===100?'zehner':'alle'); WS.zr=S.rnd&&S.raum>S.zr?S.raum:100; WS.giv=[1,2,3].includes(S.giv)?S.giv:2; WS.seed=newSeed(); WS.type=MODE2WS[S.mode]||'eintragen'; WS.types=[WS.type]; WS.gaps=S.mode==='luecken'&&[2,3,4,5,6,8,'alle'].includes(S.gaps)?S.gaps:'auto'; }
   wsUI={mode:null,msg:'',link:''};
   $('#settings').open=false; $('#sheets').hidden=false; document.body.style.overflow='hidden';
   wsNew(); wsRender();
@@ -851,7 +861,7 @@ function heftFrom(code){
     const [len,st]=ls.split('.'), L=+len, labels=Object.keys(LCODE).find(k=>LCODE[k]===lb[0]), seed=parseInt(sd,36), pages=+pg;
     const giv=labels==='einige'?+lb.slice(1):2, zr=/^r(10|20|50)$/.test(st)?+st.slice(1):100;
     if(!types.length||![5,6,7,8,9,10,20,100].includes(L)||!labels||!okLab(L).includes(labels)||lb.length!==(labels==='einige'?2:1)||![1,2,3].includes(giv)||(st[0]==='r'&&st!=='r'&&zr<=L)||(st[0]==='r'&&st!=='r'&&zr===100)||!(seed>0)||![3,5,7,9,11,15].includes(pages)) return null;
-    const gaps=gp===undefined?'auto':gp==='a'?'alle':/^[2-6]$/.test(gp)?+gp:null; if(gaps===null) return null;
+    const gaps=gp===undefined?'auto':gp==='a'?'alle':/^[2-68]$/.test(gp)?+gp:null; if(gaps===null) return null;
     const start=st[0]==='r'?0:Math.max(0,Math.min(900,parseInt(st,10)||0));
     return {type:types[0],types,len:L,start,rnd:st[0]==='r',zr,giv,labels,sol:fl.includes('l'),heft:fl.includes('h'),booklet:fl.includes('b'),pages,seed,gaps};
   }catch(e){ return null; }
@@ -913,7 +923,7 @@ $('#sbar').addEventListener('click',e=>{
   else if(a==='zr'){ WS.zr=+v; }
   else if(a==='giv'){ WS.giv=[1,2,3].includes(+v)?+v:2; }
   else if(a==='lab'){ WS.labels=v; }
-  else if(a==='gaps'){ WS.gaps=v==='alle'?'alle':[2,3,4,5,6].includes(+v)?+v:'auto'; }
+  else if(a==='gaps'){ WS.gaps=v==='alle'?'alle':[2,3,4,5,6,8].includes(+v)?+v:'auto'; }
   else if(a==='new') WS.seed=newSeed();
   else return;
   wsNew(); wsRender();
