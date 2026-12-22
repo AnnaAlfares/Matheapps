@@ -85,6 +85,7 @@ main{max-width:1100px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-rig
 .mrow{display:flex;justify-content:center;gap:var(--g,6px);margin-bottom:var(--g,6px)}
 .st{flex:0 0 calc((100% - (var(--n,3) - 1)*var(--g,6px))/var(--n,3));aspect-ratio:1.5/1;min-height:44px;padding:0;border-radius:10px;border:3px solid var(--brick-edge);background:var(--brick);
   display:flex;align-items:center;justify-content:center;font-weight:700;font-size:calc(100cqw / var(--n,3) * .36);line-height:1;color:var(--ink);position:relative}
+.st.d3{font-size:calc(100cqw / var(--n,3) * .27)}
 .st.in{background:var(--paper);border:3px dashed var(--muted)}
 .st.act{border:4px solid var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent);background:var(--paper)}
 .st.ok{background:var(--okbg);border:3px solid var(--ok)}
@@ -256,7 +257,7 @@ svg.tri{display:block;width:100%;height:auto;max-width:520px;margin:0 auto;font-
 (function(){
 const $=s=>document.querySelector(s);
 const KEY='zahlenmauern-v1';
-/* format: mauer | dreieck; stufen: 3 | 4; inner: dots (Plättchen) | num (Zahlen); zr: 10 | 20; art: ausrechnen | luecken | deckstein; nul: 0 | 1 (Steine mit 0); speak: off | on */
+/* format: mauer | dreieck; stufen: 3 | 4; inner: dots (Plättchen) | num (Zahlen); zr: 10 | 20 | 50 | 100 (ab 50 immer Zahlen statt Plättchen); art: ausrechnen | luecken | deckstein; nul: 0 | 1 (Steine mit 0); speak: off | on */
 const DEF={format:'mauer',stufen:3,inner:'dots',zr:10,art:'ausrechnen',nul:0,speak:'off'};
 let S={...DEF};
 try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='object') S={...DEF,...v}; }catch(e){}
@@ -265,7 +266,7 @@ try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='ob
 const LP=[['format','format',[['mauer','mauer'],['dreieck','dreieck']]],
   ['stufen','stufen',[['3',3],['4',4]]],
   ['innen','inner',[['plaettchen','dots'],['zahlen','num']]],
-  ['zr','zr',[['10',10],['20',20]]],
+  ['zr','zr',[['10',10],['20',20],['50',50],['100',100]]],
   ['art','art',[['ausrechnen','ausrechnen'],['luecken','luecken'],['deckstein','deckstein']]],
   ['null','nul',[['0',0],['1',1]]],
   ['vorlesen','speak',[['aus','off'],['an','on']]]];
@@ -326,11 +327,37 @@ function tuples(L,zr,lo){
   }
   return tcache[key]=out;
 }
+/* Zahlenraum 50 und 100: zu viele Möglichkeiten zum Aufzählen, deshalb gezielt würfeln.
+   Deckstein (Mauer) bzw. Außensummen (Dreieck) liegen meist in der oberen Hälfte, nie über dem Zahlenraum. */
+const coefs=n=>{ const c=[1]; for(let r=1;r<n;r++){ const p=c.slice(); for(let i=1;i<r;i++) c[i]=p[i-1]+p[i]; c[r]=1; } return c; };
+function bigBase(L,zr,lo,rnd,prev){
+  for(let t=0;t<400;t++){
+    const hi=rnd()<.85; let b;
+    if(L.fmt==='dreieck'){
+      b=[0,1,2].map(()=>lo+Math.floor(rnd()*(zr-2*lo+1)));
+      const s=[b[0]+b[1],b[1]+b[2],b[0]+b[2]];
+      if(s.some(x=>x>zr)) continue;
+      if(hi?s.filter(x=>x*2>=zr).length<2:Math.max(...s)*10<zr*3) continue;
+    }else{
+      const co=coefs(L.n), tg=zr*(hi?.5+.5*rnd():.3+.2*rnd()), w=co.map(()=>.4-Math.log(1-rnd())), sw=w.reduce((s,x,i)=>s+x*co[i],0);
+      b=w.map(x=>Math.max(lo,Math.round(tg*x/sw)));
+      const top=b.reduce((s,x,i)=>s+x*co[i],0);
+      if(top>zr||top<zr*(hi?.5:.3)) continue;
+    }
+    if(prev&&b.join()===prev) continue;
+    return b;
+  }
+  const f=Math.max(lo,1); return Array(L.fmt==='dreieck'?3:L.n).fill(f);
+}
 function gen(o,rnd,prev){
   const L=layout(o.format,o.stufen), lo=o.nul?0:1, art=effArt(o), ri=k=>Math.floor(rnd()*k);
-  const list=tuples(L,o.zr,lo);
-  if(!list.length) return null;
-  let b; for(let i=0;i<20;i++){ b=list[ri(list.length)]; if(list.length<2||!prev||b.join()!==prev) break; }
+  let b;
+  if(o.zr>20) b=bigBase(L,o.zr,lo,rnd,prev);
+  else{
+    const list=tuples(L,o.zr,lo);
+    if(!list.length) return null;
+    for(let i=0;i<20;i++){ b=list[ri(list.length)]; if(list.length<2||!prev||b.join()!==prev) break; }
+  }
   const vals=valuesOf(L,b), top=L.ids[L.ids.length-1];
   let given=new Set(L.base), how=propagate(L,given).how;
   if(art==='deckstein'&&L.fmt==='mauer'){
@@ -354,6 +381,8 @@ let T=null, act=null, fresh=true, hl={}, done=false, prevKey='', discI=0, said=f
 const NAMES={3:['Untere Reihe','Mittlere Reihe','Deckstein'],4:['Untere Reihe','Zweite Reihe','Dritte Reihe','Deckstein']};
 const DNAME={A:'oben',B:'links unten',C:'rechts unten',AB:'links',BC:'unten',AC:'rechts'};
 const isM=()=>S.format==='mauer';
+const innerOf=(zr,inner)=>zr>20?'num':inner;   /* ab Zahlenraum 50 keine Plättchen; die gespeicherte Wahl bleibt erhalten */
+const innerNow=()=>innerOf(S.zr,S.inner);
 const noun=()=>isM()?'Mauer':'Rechendreieck';
 const cell=id=>T.cells.find(c=>c.id===id);
 const isIn=id=>id.length===1;
@@ -373,7 +402,7 @@ function newTask(){
 function taskText(){
   const a=T.g.art;
   if(!isM()){
-    const z=S.inner==='dots'?'Zähle die Plättchen. ':'';
+    const z=innerNow()==='dots'?'Zähle die Plättchen. ':'';
     return a==='ausrechnen'?z+'An jeder Seite steht die Summe der zwei Felder an den Ecken. Rechne die Seiten aus.':'Es fehlen Zahlen. '+z+'An jeder Seite steht die Summe der zwei Felder an den Ecken. Finde alle fehlenden Zahlen.';
   }
   if(a==='ausrechnen') return 'Rechne die Mauer von unten nach oben. Jeder Stein ist die Summe der zwei Steine darunter.';
@@ -387,7 +416,7 @@ function taskSpeech(){
     for(let r=0;r<g.L.n;r++){ const row=[]; for(let c=0;c<g.L.n-r;c++) row.push(v(cell('r'+r+'c'+c))); parts.push(NAMES[g.L.n][r]+': '+row.join(', ')+'.'); }
   }else{
     const sides=['AB','BC','AC'].filter(id=>cell(id).given).map(id=>'Seite '+DNAME[id]+': '+cell(id).val);
-    if(S.inner==='num') ['A','B','C'].forEach(id=>{ if(cell(id).given) parts.push('Feld '+DNAME[id]+': '+cell(id).val+'.'); });
+    if(innerNow()==='num') ['A','B','C'].forEach(id=>{ if(cell(id).given) parts.push('Feld '+DNAME[id]+': '+cell(id).val+'.'); });
     if(sides.length) parts.push(sides.join('. ')+'.');
   }
   return parts.join(' ');
@@ -408,12 +437,12 @@ function triSVG(d,attr){
     if(e.dots){ const n=e.dots, cols=Math.min(n,5), rows=n>5?2:1, st=6.4;
       for(let i=0;i<n;i++) o+='<circle class="dot" cx="'+f(x-(cols-1)*st/2+(i%5)*st)+'" cy="'+f(y-(rows-1)*st/2+Math.floor(i/5)*st)+'" r="2.7"/>'; }
     else{ if(e.slot) o+='<rect class="slot" x="'+(x-12)+'" y="'+(y-8)+'" width="24" height="16" rx="3.5"/>';
-      o+='<text class="tx" x="'+x+'" y="'+(y+4)+'" font-size="13">'+(e.t||'')+'</text>'; if(e.slot) o+='<line class="caret" x1="'+(x+(String(e.t||'').length*4.2+2))+'" x2="'+(x+(String(e.t||'').length*4.2+2))+'" y1="'+(y-5)+'" y2="'+(y+5)+'"/>'; }
+      o+='<text class="tx" x="'+x+'" y="'+(y+(String(e.t||'').length>2?3.4:4))+'" font-size="'+(String(e.t||'').length>2?10:13)+'">'+(e.t||'')+'</text>'; if(e.slot) o+='<line class="caret" x1="'+(x+(String(e.t||'').length*4.2+2))+'" x2="'+(x+(String(e.t||'').length*4.2+2))+'" y1="'+(y-5)+'" y2="'+(y+5)+'"/>'; }
     o+='</g>'; });
   o+='<polygon class="ln" points="60,10 12,93.1 108,93.1" stroke-width="2.4" fill="none"/><path class="ln" d="M36 51.6L60 65.4L84 51.6M60 65.4V93.1" stroke-width="1.5"/>';
   ['AB','AC','BC'].forEach(id=>{ const e=d[id]||{}, [x,y]=TRI.side[id], w=TRI.bw;
     o+='<g data-id="'+id+'" class="'+(e.cls||'')+'"'+(e.dis?' aria-disabled="true"':'')+' role="button" tabindex="0" aria-label="'+(e.label||'')+'"><rect class="bx" x="'+f(x-w/2)+'" y="'+f(y-w/2)+'" width="'+w+'" height="'+w+'" rx="3"/>'
-      +'<text class="tx" x="'+x+'" y="'+f(y+3.6)+'" font-size="10.5">'+(e.t||'')+'</text></g>'; });
+      +'<text class="tx" x="'+x+'" y="'+f(y+(String(e.t||'').length>2?2.5:3.6))+'" font-size="'+(String(e.t||'').length>2?7.2:10.5)+'">'+(e.t||'')+'</text></g>'; });
   return o+'</svg>';
 }
 function stoneText(c){ return known(c)?String(c.val):c.typed; }
@@ -424,6 +453,7 @@ function mkStone(c,extra){
   if(c.wrong) cl+=' wrong';
   if(act===c.id&&!done) cl+=' act'+(c.typed?' has':'');
   if(hl[c.id]) cl+=' '+hl[c.id];
+  if(stoneText(c).length>2) cl+=' d3';
   b.className=cl;
   b.textContent=stoneText(c);
   b.setAttribute('aria-label','Stein, Reihe '+(+c.id.slice(1,c.id.indexOf('c'))+1)+', Platz '+(+c.id.slice(c.id.indexOf('c')+1)+1)+': '+(stoneText(c)||'leer'));
@@ -439,7 +469,7 @@ function render(){
     for(let r=L.n-1;r>=0;r--){ const row=document.createElement('div'); row.className='mrow'; for(let c=0;c<L.n-r;c++) row.appendChild(mkStone(cell('r'+r+'c'+c))); bd.appendChild(row); }
   }else{
     bd.style.setProperty('--n',3.7); bd.className='board';
-    const d={}; L.ids.forEach(id=>{ const c=cell(id), dots=S.inner==='dots'&&isIn(id)&&c.given;
+    const d={}; L.ids.forEach(id=>{ const c=cell(id), dots=innerNow()==='dots'&&isIn(id)&&c.given;
       let cl=c.shown?'sh':c.ok?'ok':c.given?'g':'in';
       if(c.wrong) cl+=' wrong'; if(act===id&&!done) cl+=' act'+(c.typed?' has':''); if(hl[id]) cl+=' '+hl[id];
       d[id]={t:dots?'':stoneText(c),dots:dots?c.val:0,cls:cl,slot:!known(c),dis:known(c),
@@ -480,10 +510,11 @@ function key(t){
   if(t==='→'){ const n=nextEmpty(act); if(n){ act=n; fresh=true; cell(n).wrong=false; } render(); return; }
   if(t==='⌫'){ c.typed=c.typed.slice(0,-1); fresh=false; render(); return; }
   c.wrong=false; hl={};
-  if(fresh||c.typed.length>=2||c.typed==='0') c.typed=t; else c.typed+=t;
+  const mx=String(S.zr).length;
+  if(fresh||c.typed.length>=mx||c.typed==='0') c.typed=t; else c.typed+=t;
   fresh=false;
-  /* voll: zwei Ziffern, oder eine Ziffer, die keine zweite mehr zulässt */
-  if(c.typed.length>=2||+c.typed*10>S.zr){ const n=nextEmpty(act); if(n){ act=n; fresh=true; cell(n).wrong=false; } }
+  /* voll: höchste Stellenzahl des Zahlenraums, oder eine Ziffer, die keine zweite mehr zulässt */
+  if(c.typed.length>=mx||+c.typed*10>S.zr){ const n=nextEmpty(act); if(n){ act=n; fresh=true; cell(n).wrong=false; } }
   render();
 }
 document.addEventListener('keydown',e=>{
@@ -551,13 +582,16 @@ function renderPanel(){
     seg(p,'Stufen','stufen',[[3,'3 Stufen'],[4,'4 Stufen']]);
     if(S.stufen===4&&S.zr===10) hint(p,'Bei 4 Stufen im Zahlenraum 10 gibt es nur wenige Mauern. Mit Zahlenraum 20 oder mit Null gibt es mehr.');
   }else{
-    seg(p,'Innen','inner',[['dots','Plättchen'],['num','Zahlen']]);
-    hint(p,'Plättchen: In den Feldern an den Ecken liegen Plättchen zum Zählen. Außen an den Seiten steht die Summe.');
+    if(S.zr>20){ h2(p,'Innen'); hint(p,'Ab Zahlenraum 50 immer Zahlen.'); }
+    else{
+      seg(p,'Innen','inner',[['dots','Plättchen'],['num','Zahlen']]);
+      hint(p,'Plättchen: In den Feldern an den Ecken liegen Plättchen zum Zählen. Außen an den Seiten steht die Summe.');
+    }
   }
   seg(p,'Aufgabenart','art',S.format==='mauer'?[['ausrechnen','Ausrechnen'],['luecken','Lücken'],['deckstein','Deckstein']]:[['ausrechnen','Ausrechnen'],['luecken','Lücken']]);
   hint(p,S.art==='ausrechnen'?'Ausrechnen: Unten (bzw. innen) ist alles gegeben, die Kinder rechnen nach oben (bzw. außen).':S.art==='luecken'?'Lücken: Gemischt gegeben, es gibt Minus- oder Ergänzungsaufgaben. Jede Aufgabe ist eindeutig lösbar.':'Deckstein: Der oberste Stein und fast alle unteren sind gegeben. Beim Rechendreieck gilt dann „Lücken“.');
-  seg(p,'Zahlenraum','zr',[[10,'bis 10'],[20,'bis 20']]);
-  hint(p,'Der Deckstein bleibt höchstens so groß wie der Zahlenraum.');
+  seg(p,'Zahlenraum','zr',[[10,'bis 10'],[20,'bis 20'],[50,'bis 50'],[100,'bis 100']]);
+  hint(p,'Der Deckstein bleibt höchstens so groß wie der Zahlenraum.'+(S.zr>20?' Die Aufgaben nutzen den Zahlenraum gut aus.':''));
   seg(p,'Steine mit 0','nul',[[0,'Ohne 0'],[1,'Mit 0']]);
   seg(p,'Vorlesen','speak',[['off','Aus'],['on','An']]);
   hint(p,'Mit dem Lautsprecher-Knopf kann die Aufgabe immer vorgelesen werden. Die Lösung wird nie vorgelesen.');
@@ -614,7 +648,22 @@ const EPAT=[
   {k:'x',d:[1,0,-1],sh:'Deckstein bleibt gleich',note:'Links unten wird es 1 mehr, rechts unten 1 weniger. Der Deckstein bleibt gleich.'},
   {k:'a',d:[1,1,1],sh:'Deckstein immer +4',note:'Alle Steine unten werden um 1 größer. Der Deckstein wird jedes Mal um 4 größer.'}
 ];
+/* Zahlenraum 50/100: die untere Reihe ändert sich in Zehnerschritten (Zehnerzahlen addieren, Einerziffer bleibt). */
+function wsEntdBig(){
+  const L=layout('mauer',3), lo=WS.nul?0:1, zr=WS.zr, st=10, top=b=>valuesOf(L,b).r2c0;
+  const rowsOf=(p,a)=>[0,1,2].map(i=>a.map((x,j)=>x+p.d[j]*i*st));
+  const ok=rows=>rows.every(r=>r.every(x=>x>=lo)&&top(r)<=zr);
+  const a0=p=>p.d.map(d=>Math.max(lo,lo-2*st*d)), pats=EPAT.filter(p=>ok(rowsOf(p,a0(p))));
+  for(let t=0;t<80;t++){
+    const p=pats[wrnd(pats.length)], z=a0(p), a=z.map(x=>x+wrnd(Math.floor(zr/2))), rows=rowsOf(p,a), key='e'+p.k+rows[0];
+    if(!ok(rows)||(t<60&&top(rows[2])*2<zr)||(used['ep'+p.k]&&t<40)||(used[key]&&t<70)) continue;
+    used[key]=1; used['ep'+p.k]=1; return {rows,note:bigNote(p.note),sh:p.sh.replace(/\+(\d)/,(m,d)=>'+'+d*10)};
+  }
+  const p=pats[0]; return {rows:rowsOf(p,a0(p)),note:bigNote(p.note),sh:p.sh.replace(/\+(\d)/,(m,d)=>'+'+d*10)};
+}
+const bigNote=t=>t.replace(/\b(1|2|4)\b(?= größer| mehr| weniger)/g,m=>m*10);
 function wsEntd(){
+  if(WS.zr>20) return wsEntdBig();
   const L=layout('mauer',3), list=tuples(L,WS.zr,WS.nul?0:1), ok=new Set(list.map(String));
   for(let t=0;t<80;t++){
     const p=EPAT[wrnd(EPAT.length)], a=list[wrnd(list.length)], rows=[0,1,2].map(i=>a.map((x,j)=>x+p.d[j]*i)), key='e'+p.k+rows[0];
@@ -636,7 +685,7 @@ function mauerSVG(g,sol,ex,w,h,fs){
   for(let r=n-1;r>=0;r--) for(let c=0;c<n-r;c++){
     const id='r'+r+'c'+c, x=c*w+r*w/2, y=(n-1-r)*h, giv=g.given.has(id), show=giv||ex||sol, v=g.vals[id];
     o+=`<rect x="${x+.3}" y="${y+.3}" width="${w-.6}" height="${h-.6}" rx="1" fill="${giv?'#e5e7eb':'#fff'}" stroke="${INK}" stroke-width=".6"/>`;
-    if(show) o+=`<text x="${x+w/2}" y="${(y+h/2+fs*.35).toFixed(2)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${giv||ex?INK:SOLC}"${giv||ex?'':' font-style="italic"'} font-family="Andika,sans-serif">${v}</text>`;
+    if(show) o+=`<text x="${x+w/2}" y="${(y+h/2+fs*.35).toFixed(2)}" text-anchor="middle" font-size="${String(v).length>2?fs*.85:fs}" font-weight="700" fill="${giv||ex?INK:SOLC}"${giv||ex?'':' font-style="italic"'} font-family="Andika,sans-serif">${v}</text>`;
   }
   return `<svg viewBox="0 0 ${W} ${H}" style="width:${W}mm;height:${H}mm;display:block;flex:none" role="img" aria-label="Zahlenmauer">${o}</svg>`;
 }
@@ -645,13 +694,13 @@ function dreieckSVG(g,sol,ex,s){
   const d={};
   g.L.ids.forEach(id=>{
     const inn=id.length===1, giv=g.given.has(id), show=giv||ex||sol, v=g.vals[id], e={cls:giv?'g':(show&&!ex?'sol':''),label:''};
-    if(inn){ if(WS.inner==='dots'&&giv&&v>0) e.dots=v; else { e.t=show?String(v):''; e.slot=!giv; } }
+    if(inn){ if(innerOf(WS.zr,WS.inner)==='dots'&&giv&&v>0) e.dots=v; else { e.t=show?String(v):''; e.slot=!giv; } }
     else e.t=show?String(v):'';
     d[id]=e; });
   return triSVG(d,`style="width:${(104*s).toFixed(1)}mm;height:${(112*s).toFixed(1)}mm" role="img" aria-label="Rechendreieck"`)
     .replace(/ role="button" tabindex="0" aria-label=""/g,'').replace(/<line class="caret"[^>]*\/>/g,'');
 }
-const zrText=t=>{ const z=WS.inner==='dots'?'Zähle die Plättchen. ':''; return t==='daus'?z+WSH.daus.text:t==='dluck'?'Es fehlen Zahlen. '+z+'An jeder Seite steht die Summe der zwei Felder an den Ecken. Finde alle fehlenden Zahlen.':WSH[t].text; };
+const zrText=t=>{ const z=innerOf(WS.zr,WS.inner)==='dots'?'Zähle die Plättchen. ':''; return t==='daus'?z+WSH.daus.text:t==='dluck'?'Es fehlen Zahlen. '+z+'An jeder Seite steht die Summe der zwei Felder an den Ecken. Finde alle fehlenden Zahlen.':WSH[t].text; };
 const wsText=zrText;
 function wsBody(d,sol,t){
   if(t==='entd') return `<div class="sgrid" style="grid-template-columns:1fr;gap:4mm">${d.map((k,i)=>{ const sh=k.ex||sol, L=layout('mauer',3);
@@ -707,7 +756,8 @@ function wsCompactSol(land){
     if(t==='entd'){ const L=layout('mauer',3);
       return {h:7.5+d.length*9.2,html:title+lines(d.map((k,j)=>`${k.ex?'★':(j+1)+')'} Decksteine: ${k.rows.map(b=>valuesOf(L,b).r2c0).join(' · ')}<br><i>${esc(k.sh)}</i>`))}; }
     if(WSH[t].tri) return {h:16+d.length*4.6,html:title+'<div class="cbn">oben · links · rechts → links · unten · rechts</div>'+lines(d.map((k,j)=>{ const v=k.g.vals; return `${k.ex?'★':(j+1)+')'} ${v.A} · ${v.B} · ${v.C} → ${v.AB} · ${v.BC} · ${v.AC}`; }))};
-    return {h:7.5+d.length*4.6,html:title+lines(d.map((k,j)=>`${k.ex?'★':(j+1)+')'} ${rowsOf(k.g)}`))};
+    const tx=d.map((k,j)=>`${k.ex?'★':(j+1)+')'} ${rowsOf(k.g)}`), ln=tx.reduce((s,x)=>s+(WS.zr>20?Math.ceil(x.length*1.95/colW):1),0);
+    return {h:7.5+ln*4.6,html:title+lines(tx)};
   });
   const pages=[]; let cur=null;
   const fresh=()=>{ cur={c:Array.from({length:cols},()=>[]),u:Array(cols).fill(0)}; pages.push(cur); };
@@ -742,10 +792,10 @@ function wsRender(){
     <div class="srow"><span class="slab">Entdecken</span>${grp('entd')}</div>
     ${WS.heft?'<p class="sinfo">Übungsheft: mehrere Blätter antippen – die Seiten wechseln sich ab.</p>':''}
     ${ts.some(t=>WSH[t].st)?`<div class="srow"><span class="slab">Stufen</span>${[3,4].map(n=>btn(WS.stufen===n,n+' Stufen','stufen:'+n,'style="min-width:70px;justify-content:center"')).join('')}</div>`:''}
-    ${ts.includes('entd')?'<p class="sinfo">Entdecker-Päckchen haben immer 3 Stufen.</p>':''}
-    <div class="srow"><span class="slab">Zahlenraum</span>${[10,20].map(n=>btn(WS.zr===n,'bis '+n,'zr:'+n,'style="min-width:70px;justify-content:center"')).join('')}
+    ${ts.includes('entd')?'<p class="sinfo">Entdecker-Päckchen haben immer 3 Stufen.'+(WS.zr>20?' Ab Zahlenraum 50 ändert sich die untere Reihe in Zehnerschritten.':'')+'</p>':''}
+    <div class="srow"><span class="slab">Zahlenraum</span>${[10,20,50,100].map(n=>btn(WS.zr===n,'bis '+n,'zr:'+n,'style="min-width:70px;justify-content:center"')).join('')}
       <span class="slab" style="min-width:0;margin-left:10px">Mit 0</span>${btn(!WS.nul,'nein','nul:0')}${btn(!!WS.nul,'ja','nul:1')}</div>
-    ${ts.some(t=>WSH[t].tri)?`<div class="srow"><span class="slab">Innen</span>${btn(WS.inner==='dots','Plättchen','inner:dots')}${btn(WS.inner==='num','Zahlen','inner:num')}</div>`:''}
+    ${ts.some(t=>WSH[t].tri)?(WS.zr>20?'<div class="srow"><span class="slab">Innen</span><span class="sinfo">Ab Zahlenraum 50 immer Zahlen.</span></div>':`<div class="srow"><span class="slab">Innen</span>${btn(WS.inner==='dots','Plättchen','inner:dots')}${btn(WS.inner==='num','Zahlen','inner:num')}</div>`):''}
     ${ts.some(t=>WSH[t].st)&&WS.stufen===4&&WS.zr===10?'<p class="sinfo">Bei 4 Stufen im Zahlenraum 10 gibt es nur wenige verschiedene Mauern, einige kommen mehrfach vor. Mit Zahlenraum 20 oder mit 0 gibt es mehr.</p>':''}
     <div class="srow"><span class="slab">Optionen</span><label><input type="checkbox" data-act="sol" ${WS.sol?'checked':''}> Lösungsblatt</label><button type="button" class="tool" data-act="new">🔀 Neue Zahlen</button></div>
     <div class="srow"><span class="slab">Übungsheft</span>
@@ -787,7 +837,7 @@ function heftFrom(code){
     const [v,ts,sf,zr,fl,pg,sd]=String(code).split('~'); if(v!=='1') return null;
     const types=Object.keys(WSH).filter(k=>[...ts].includes(TCODE[k]));
     const stufen=+sf, z=+zr, seed=parseInt(sd,36), pages=+pg;
-    if(!types.length||types.length!==[...ts].length||![3,4].includes(stufen)||![10,20].includes(z)||!(seed>0)||![3,5,7,9,11,15].includes(pages)||!/^z?n?l?h?b?$/.test(fl)) return null;
+    if(!types.length||types.length!==[...ts].length||![3,4].includes(stufen)||![10,20,50,100].includes(z)||!(seed>0)||![3,5,7,9,11,15].includes(pages)||!/^z?n?l?h?b?$/.test(fl)) return null;
     return {type:types[0],types,stufen,zr:z,nul:fl.includes('z')?1:0,inner:fl.includes('n')?'num':'dots',sol:fl.includes('l'),heft:fl.includes('h'),booklet:fl.includes('b'),pages,seed};
   }catch(e){ return null; }
 }
@@ -843,7 +893,7 @@ $('#sbar').addEventListener('click',e=>{
     else { WS.type=v; WS.types=[v]; }
   }
   else if(a==='stufen'){ WS.stufen=+v===4?4:3; }
-  else if(a==='zr'){ WS.zr=+v===20?20:10; }
+  else if(a==='zr'){ WS.zr=[20,50,100].includes(+v)?+v:10; }
   else if(a==='nul'){ WS.nul=+v?1:0; }
   else if(a==='inner'){ WS.inner=v==='num'?'num':'dots'; }
   else if(a==='new') WS.seed=newSeed();
