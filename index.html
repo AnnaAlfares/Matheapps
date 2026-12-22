@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Matheapps</title>
-<meta name="description" content="Kleine Mathe-Apps für die Grundschule: Blitzrechnen, Schüttelbox und Zahlenhaus, Zahlenstrahl, Zehnerbus – für Digiboard, Tablet und Handy.">
+<meta name="description" content="Kleine Mathe-Apps für die Grundschule: Blitzrechnen, Schüttelbox und Zahlenhaus, Zahlenstrahl, Zehnerbus und Zahlenmauern – für Digiboard, Tablet und Handy.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Matheapps">
@@ -38,7 +38,10 @@ h1{margin:0 0 4px;text-align:center;font-size:clamp(32px,5vw,52px);line-height:1
 .sb{--accent:#3D5A8C}
 .zs{--accent:#2F8A50}
 .zb{--accent:#2F6FDB}
-@media (prefers-color-scheme:dark){.br{--accent:#FF9A5C}.sb{--accent:#8FB0E8}.zs{--accent:#5CC283}.zb{--accent:#8FB0E8}}
+.zm{--accent:#7B3FB0}
+@media (prefers-color-scheme:dark){.br{--accent:#FF9A5C}.sb{--accent:#8FB0E8}.zs{--accent:#5CC283}.zb{--accent:#8FB0E8}.zm{--accent:#C79AF0}}
+/* bei 2 Spalten und ungerader Kartenzahl: letzte Karte mittig, gleich breit */
+@media (min-width:940px){.apps li:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - clamp(16px,3vw,28px)/2)}}
 @media (prefers-reduced-motion:reduce){.app{transition:none}}
 footer{text-align:center;font-size:14px;color:var(--muted);padding:8px 0 16px}
 footer a{color:var(--muted);display:inline-block;padding:12px 6px}
@@ -64,6 +67,10 @@ footer a{color:var(--muted);display:inline-block;padding:12px 6px}
     <li><a class="app zb" href="zehnerbus/">
       <img src="zehnerbus/icon.svg" alt="">
       <div><h2>Zehnerbus</h2><p>Fahrgäste steigen ein und aus – über den Zehner, gemeinsam bis 20, 50 oder 100.</p></div>
+    </a></li>
+    <li><a class="app zm" href="zahlenmauern/">
+      <img src="zahlenmauern/icon.svg" alt="">
+      <div><h2>Zahlenmauern</h2><p>Mauern und Rechendreiecke: Jeder Stein ist die Summe der zwei Steine darunter.</p></div>
     </a></li>
   </ul>
 </main>

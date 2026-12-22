@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zahlenmauern</title>
+<meta name="description" content="Zahlenmauern und Rechendreiecke für Klasse 1: Jeder Stein ist die Summe der zwei Steine darunter. Für Digiboard, Tablet und Handy.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zahlenmauern">
+<meta name="theme-color" content="#F8F3FC">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* Schrift Andika (SIL Open Font License, siehe fonts/OFL.txt) – lokal, ohne Google-Server */
+@font-face{font-family:'Andika';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/andika-400.woff2) format('woff2')}
+@font-face{font-family:'Andika';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/andika-700.woff2) format('woff2')}
+:root{
+  color-scheme:light;
+  --bg:#F8F3FC; --paper:#FFFFFF; --ink:#2A2118; --muted:#6E6052; --line:#DCCFE8; --acc:#7B3FB0;
+  --brick:#F3D9AE; --brick-edge:#B07A3A; --chip:#F2B33D; --chip-edge:#A86E0E;
+  --red:#D6453B; --blue:#2F6FDB; --ok:#24875A; --okbg:#CDEBD9; --hint:#C2410C; --onink:#FFFFFF;
+  --shownbg:#E4D3F5; --redbg:#F9D3CF; --bluebg:#D0E1FA;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{color-scheme:dark;--bg:#1C1623;--paper:#272031;--ink:#F3EBDF;--muted:#BBAE9F;--line:#443A52;--acc:#C79AF0;
+    --brick:#6A5236;--brick-edge:#A98253;--chip:#E0A22E;--chip-edge:#8C5A08;
+    --red:#F0837A;--blue:#77A3F2;--ok:#4CC086;--okbg:#1F4A37;--hint:#FB923C;--onink:#1B1610;
+    --shownbg:#4A3768;--redbg:#5A2A27;--bluebg:#22365C}
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Andika',"Trebuchet MS",system-ui,-apple-system,sans-serif;font-size:18px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+/* Kopfzeile */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));max-width:1200px;margin:0 auto}
+h1{font-size:1.2rem;margin:0;font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.tool{min-height:46px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--paper);display:inline-flex;align-items:center;gap:6px}
+a.tool{color:inherit;text-decoration:none}
+.home svg{width:22px;height:22px}
+.home{min-width:46px;justify-content:center;padding:0}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;border:2px solid var(--line);background:var(--paper)}
+.seg button{min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
+.settings{position:relative}
+.settings summary{list-style:none}
+.settings summary::-webkit-details-marker{display:none}
+.panel{position:absolute;right:0;top:calc(100% + 8px);width:min(400px,calc(100vw - 24px));max-height:78vh;overflow-y:auto;background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:6px 16px 16px;z-index:60;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.panel h2{font-size:1rem;margin:16px 0 6px}
+.hint{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+.linknote{background:#FFF1C9;color:#2A2118;border-radius:10px;padding:8px 12px;margin:12px 0 0;font-size:.9rem}
+.linknote a{color:inherit}
+.linkout{display:block;width:100%;margin-top:8px;font:inherit;font-size:.8rem;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.done{margin-top:18px;width:100%;justify-content:center;font-weight:700}
+@media (max-width:780px){.panel{position:fixed;left:12px;right:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:auto;max-height:70vh;max-height:70dvh}}
+
+/* Bühne */
+main{max-width:1100px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-right,0px)) 24px max(14px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:900px){main{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}}
+.stage{display:flex;flex-direction:column;gap:10px;background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:12px}
+.task{display:flex;align-items:center;gap:10px}
+.task p{margin:0;flex:1;font-size:1.05rem;line-height:1.3}
+.say{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--bg);flex:none;font-size:1.2rem}
+.ctl{display:flex;flex-direction:column;gap:10px;min-width:0}
+.msg{min-height:58px;display:flex;align-items:center;background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:8px 14px;font-size:1.05rem}
+.msg.good{border-color:var(--ok)}
+.msg.hint{border-color:var(--hint)}
+.keypad{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.keypad button{min-height:54px;font-size:1.5rem;border-radius:12px;border:2px solid var(--line);background:var(--paper)}
+.keypad button:active{background:var(--bg)}
+@media (max-width:520px){.keypad{grid-template-columns:repeat(4,1fr)}.keypad button{min-height:50px}}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.big{min-height:60px;padding:0 28px;font-size:1.25rem;font-weight:700;border-radius:30px;border:0;background:var(--ink);color:var(--onink);box-shadow:0 5px 0 var(--line);flex:1 1 auto}
+.big.go{background:var(--ok);color:#fff}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
+.keypad.off{opacity:.35;pointer-events:none}
+
+/* Mauer */
+.board{container-type:inline-size;width:100%;margin:0 auto;max-width:calc(var(--n,3)*150px)}
+.mrow{display:flex;justify-content:center;gap:var(--g,6px);margin-bottom:var(--g,6px)}
+.st{flex:0 0 calc((100% - (var(--n,3) - 1)*var(--g,6px))/var(--n,3));aspect-ratio:1.5/1;min-height:44px;padding:0;border-radius:10px;border:3px solid var(--brick-edge);background:var(--brick);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:calc(100cqw / var(--n,3) * .36);line-height:1;color:var(--ink);position:relative}
+.st.in{background:var(--paper);border:3px dashed var(--muted)}
+.st.act{border:4px solid var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent);background:var(--paper)}
+.st.ok{background:var(--okbg);border:3px solid var(--ok)}
+.st.sh{background:var(--shownbg);border:3px solid var(--acc)}
+.st.wrong{border:3px dashed var(--hint);animation:nope .4s}
+.st.hr{background:var(--redbg)!important;border:4px solid var(--red)!important}
+.st.hb{background:var(--bluebg)!important;border:4px solid var(--blue)!important}
+.st.hs{outline:4px solid var(--ink);outline-offset:2px}
+.st.act::after{content:"";position:absolute;right:12%;top:50%;width:2px;height:46%;background:var(--ink);transform:translateY(-50%);animation:blinkc 1s steps(1) infinite}
+.st.act.has::after{display:none}
+@keyframes blinkc{50%{opacity:0}}
+@keyframes nope{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+
+/* Rechendreieck */
+.tri{position:relative;width:100%;max-width:500px;margin:0 auto;aspect-ratio:1/.92;container-type:inline-size}
+.tri svg.lines{position:absolute;inset:0;width:100%;height:100%}
+.tri .st{position:absolute;flex:none;transform:translate(-50%,-50%);aspect-ratio:auto}
+.tri .st.i{width:30%;aspect-ratio:1;border-radius:18px;font-size:14cqw}
+.tri .st.s{width:22%;aspect-ratio:1.15/1;border-radius:12px;font-size:10.5cqw}
+.tri .st.s.g{background:var(--brick)}
+.tri .st.i.g{background:var(--paper);border-color:var(--chip-edge)}
+.tri .st.i.ok{background:var(--okbg);border-color:var(--ok)}
+.p-A{left:50%;top:17%}.p-B{left:16%;top:80%}.p-C{left:84%;top:80%}
+.p-AB{left:33%;top:48.5%}.p-BC{left:50%;top:80%}.p-AC{left:67%;top:48.5%}
+.dots{display:grid;grid-template-columns:repeat(5,1fr);gap:4%;width:90%;align-content:center}
+.dots i{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:var(--chip);border:2px solid var(--chip-edge)}
+@media (prefers-reduced-motion:reduce){.st.wrong,.st.act::after{animation:none}}
+.legal{text-align:center;font-size:14px;color:var(--muted);padding:0 16px 20px}
+.legal a{color:var(--muted);display:inline-block;padding:12px 6px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="tool home" href="../" aria-label="Zur Startseite: alle Matheapps" title="Alle Apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg></a>
+  <h1>Zahlenmauern</h1>
+  <div class="tools">
+    <details class="settings" id="settings">
+      <summary class="tool">⚙︎ Einstellungen</summary>
+      <div class="panel" id="panel"></div>
+    </details>
+  </div>
+</header>
+
+<main>
+  <section class="stage" aria-label="Aufgabe">
+    <div class="task"><p id="task" data-vorlesen></p><button class="say" id="sayBtn" type="button" aria-label="Vorlesen" title="Vorlesen">🔊</button></div>
+    <div class="board" id="board"></div>
+  </section>
+  <section class="ctl" aria-label="Eingabe">
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="keypad" id="keypad"></div>
+    <div class="acts" id="acts"></div>
+  </section>
+</main>
+<footer class="legal"><a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html">Datenschutz</a></footer>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const KEY='zahlenmauern-v1';
+/* format: mauer | dreieck; stufen: 3 | 4; inner: dots (Plättchen) | num (Zahlen); zr: 10 | 20; art: ausrechnen | luecken | deckstein; nul: 0 | 1 (Steine mit 0); speak: off | on */
+const DEF={format:'mauer',stufen:3,inner:'dots',zr:10,art:'ausrechnen',nul:0,speak:'off'};
+let S={...DEF};
+try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='object') S={...DEF,...v}; }catch(e){}
+
+/* ---------- Einstellungen per Link (nur für diese Sitzung) ---------- */
+const LP=[['format','format',[['mauer','mauer'],['dreieck','dreieck']]],
+  ['stufen','stufen',[['3',3],['4',4]]],
+  ['innen','inner',[['plaettchen','dots'],['zahlen','num']]],
+  ['zr','zr',[['10',10],['20',20]]],
+  ['art','art',[['ausrechnen','ausrechnen'],['luecken','luecken'],['deckstein','deckstein']]],
+  ['null','nul',[['0',0],['1',1]]],
+  ['vorlesen','speak',[['aus','off'],['an','on']]]];
+const LINK=(()=>{
+  let q; try{ q=new URLSearchParams(location.search); }catch(e){ return false; }
+  if(!LP.some(([p])=>q.has(p))) return false;
+  S={...DEF};
+  LP.forEach(([p,k,o])=>{ if(!q.has(p)) return; const m=o.find(x=>x[0]===String(q.get(p)).trim().toLowerCase()); if(m) S[k]=m[1]; });
+  return true;
+})();
+function save(){ if(LINK) return; try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+const linkURL=()=>location.origin+location.pathname+'?'+LP.map(([p,k,o])=>p+'='+(o.find(x=>x[1]===S[k])||o[0])[0]).join('&');
+
+/* ---------- Vorlesen (nach docs/vorlesen-baustein.js). Nie die Lösung vorlesen. ---------- */
+const synth=window.speechSynthesis||null; let voice=null, lastSaid='', woke=false;
+function pickVoice(){ if(!synth) return; const de=synth.getVoices().filter(v=>/^de/i.test(v.lang)); voice=de.find(v=>/de-DE/i.test(v.lang)&&v.localService)||de.find(v=>/de-DE/i.test(v.lang))||de[0]||null; }
+if(synth){ pickVoice(); synth.onvoiceschanged=pickVoice; }
+document.addEventListener('pointerdown',()=>{ if(woke) return; woke=true; try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); const s=ac.createBufferSource(); s.buffer=ac.createBuffer(1,1,22050); s.connect(ac.destination); s.start(0); }catch(e){} },{once:true,capture:true});
+function say(t,force){
+  if(t) lastSaid=t;
+  if(!synth||!t) return;
+  if(!force&&S.speak==='off') return;
+  try{ synth.cancel(); const u=new SpeechSynthesisUtterance(String(t).replace(/−/g,' minus ').replace(/\+/g,' plus ').replace(/=/g,' gleich ').replace(/_{2,}|…/g,' … ').replace(/\s+/g,' ')); u.lang='de-DE'; u.rate=.9; if(voice) u.voice=voice; synth.speak(u); }catch(e){}
+}
+
+/* ---------- Aufgaben erzeugen (reine Funktionen, auch für den Test) ---------- */
+const effArt=o=>(o.format==='dreieck'&&o.art==='deckstein')?'luecken':o.art;
+/* Aufbau: ids (Reihenfolge der Eingabe: unten links zuerst), rels (s = a + b; a = linker/erster Teil, b = rechter/zweiter Teil), base = Ausgangssteine */
+function layout(fmt,n){
+  if(fmt==='dreieck') return {fmt,n:3,ids:['B','C','A','AB','BC','AC'],base:['A','B','C'],rels:[{s:'AB',a:'A',b:'B'},{s:'BC',a:'B',b:'C'},{s:'AC',a:'A',b:'C'}]};
+  const ids=[],rels=[],base=[];
+  for(let r=0;r<n;r++) for(let c=0;c<n-r;c++){ const id='r'+r+'c'+c; ids.push(id); if(r===0) base.push(id); else rels.push({s:id,a:'r'+(r-1)+'c'+c,b:'r'+(r-1)+'c'+(c+1)}); }
+  return {fmt,n,ids,base,rels};
+}
+/* Schrittweises Ausrechnen aus bekannten Steinen: ein Stein ist bestimmt, wenn in einer Beziehung die anderen zwei bekannt sind. */
+function propagate(L,given){
+  const known=new Set(given), how={}; let ch=true;
+  while(ch){ ch=false; L.rels.forEach((r,i)=>{ const u=[r.s,r.a,r.b].filter(x=>!known.has(x)); if(u.length===1){ known.add(u[0]); how[u[0]]=i; ch=true; } }); }
+  return {ok:known.size===L.ids.length,how};
+}
+function valuesOf(L,b){
+  const v={};
+  if(L.fmt==='dreieck'){ v.A=b[0]; v.B=b[1]; v.C=b[2]; v.AB=b[0]+b[1]; v.BC=b[1]+b[2]; v.AC=b[0]+b[2]; return v; }
+  L.base.forEach((id,i)=>{ v[id]=b[i]; });
+  L.rels.forEach(r=>{ v[r.s]=v[r.a]+v[r.b]; });
+  return v;
+}
+const tcache={};
+function tuples(L,zr,lo){
+  const key=L.fmt+L.n+'/'+zr+'/'+lo; if(tcache[key]) return tcache[key];
+  const out=[];
+  if(L.fmt==='dreieck'){
+    for(let a=lo;a<=Math.min(10,zr);a++) for(let b=lo;b<=Math.min(10,zr);b++){ if(a+b>zr) break; for(let c=lo;c<=Math.min(10,zr);c++){ if(b+c>zr||a+c>zr) break; out.push([a,b,c]); } }
+  }else{
+    const co=[1]; for(let r=1;r<L.n;r++){ const p=co.slice(); for(let i=1;i<r;i++) co[i]=p[i-1]+p[i]; co[r]=1; }
+    const rec=(i,sum,cur)=>{ if(i===L.n){ out.push(cur.slice()); return; } for(let x=lo;sum+x*co[i]<=zr;x++){ cur.push(x); rec(i+1,sum+x*co[i],cur); cur.pop(); } };
+    rec(0,0,[]);
+  }
+  return tcache[key]=out;
+}
+function gen(o,rnd,prev){
+  const L=layout(o.format,o.stufen), lo=o.nul?0:1, art=effArt(o), ri=k=>Math.floor(rnd()*k);
+  const list=tuples(L,o.zr,lo);
+  if(!list.length) return null;
+  let b; for(let i=0;i<20;i++){ b=list[ri(list.length)]; if(list.length<2||!prev||b.join()!==prev) break; }
+  const vals=valuesOf(L,b), top=L.ids[L.ids.length-1];
+  let given=new Set(L.base), how=propagate(L,given).how;
+  if(art==='deckstein'&&L.fmt==='mauer'){
+    const miss=rnd()<.5?0:L.n-1; given=new Set(L.base.filter((_,i)=>i!==miss)); given.add(top);
+    const p=propagate(L,given); if(p.ok) how=p.how; else { given=new Set(L.base); how=propagate(L,given).how; }
+  }else if(art==='luecken'){
+    const minG=L.fmt==='dreieck'?3:L.n;
+    for(let t=0;t<300;t++){
+      const k=Math.min(L.ids.length-1,minG+(rnd()<.5?1:0)), pool=L.ids.slice();
+      for(let i=pool.length-1;i>0;i--){ const j=ri(i+1); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+      const g=new Set(pool.slice(0,k)), p=propagate(L,g);
+      if(p.ok&&Object.keys(p.how).some(id=>L.rels[p.how[id]].s!==id)){ given=g; how=p.how; break; }
+    }
+  }
+  return {L,b,vals,given,how,art};
+}
+window.ZM={gen,layout,propagate,effArt};   /* nur für den Test */
+
+/* ---------- Zustand ---------- */
+let T=null, act=null, fresh=true, hl={}, done=false, prevKey='', discI=0, said=false;
+const NAMES={3:['Untere Reihe','Mittlere Reihe','Deckstein'],4:['Untere Reihe','Zweite Reihe','Dritte Reihe','Deckstein']};
+const DNAME={A:'oben',B:'links unten',C:'rechts unten',AB:'links',BC:'unten',AC:'rechts'};
+const isM=()=>S.format==='mauer';
+const noun=()=>isM()?'Mauer':'Rechendreieck';
+const cell=id=>T.cells.find(c=>c.id===id);
+const isIn=id=>id.length===1;
+const known=c=>c.given||c.locked;
+
+function newTask(){
+  const g=gen(S,Math.random,prevKey); if(!g){ return; }
+  prevKey=g.b.join();
+  T={g,cells:g.L.ids.map(id=>({id,val:g.vals[id],given:g.given.has(id),locked:g.given.has(id),typed:'',tries:0,wrong:false,ok:false,shown:false})),shownAny:false};
+  hl={}; done=false; fresh=true; discI=0;
+  const first=g.L.ids.find(id=>!g.given.has(id)); act=first||null;
+  $('#task').textContent=taskText();
+  setMsg('Tippe einen leeren Stein an und schreib die Zahl mit dem Tastenfeld.');
+  render(); acts();
+  say(taskSpeech());
+}
+function taskText(){
+  const a=T.g.art;
+  if(!isM()){
+    const z=S.inner==='dots'?'Zähle die Plättchen. ':'';
+    return a==='ausrechnen'?z+'An jeder Seite steht die Summe der zwei Felder an den Ecken. Rechne die Seiten aus.':'Es fehlen Zahlen. '+z+'An jeder Seite steht die Summe der zwei Felder an den Ecken. Finde alle fehlenden Zahlen.';
+  }
+  if(a==='ausrechnen') return 'Rechne die Mauer von unten nach oben. Jeder Stein ist die Summe der zwei Steine darunter.';
+  if(a==='deckstein') return 'Oben liegt der Deckstein. Welche Zahlen fehlen? Jeder Stein ist die Summe der zwei Steine darunter.';
+  return 'Es fehlen Steine. Jeder Stein ist die Summe der zwei Steine darunter. Finde alle fehlenden Zahlen.';
+}
+/* Vorlesetext: nur Aufgabe und gegebene Zahlen, nie eine Lösung. Plättchen werden nicht genannt (die Kinder zählen sie). */
+function taskSpeech(){
+  const g=T.g, v=c=>c.given?String(c.val):'Lücke', parts=[taskText()];
+  if(isM()){
+    for(let r=0;r<g.L.n;r++){ const row=[]; for(let c=0;c<g.L.n-r;c++) row.push(v(cell('r'+r+'c'+c))); parts.push(NAMES[g.L.n][r]+': '+row.join(', ')+'.'); }
+  }else{
+    const sides=['AB','BC','AC'].filter(id=>cell(id).given).map(id=>'Seite '+DNAME[id]+': '+cell(id).val);
+    if(S.inner==='num') ['A','B','C'].forEach(id=>{ if(cell(id).given) parts.push('Feld '+DNAME[id]+': '+cell(id).val+'.'); });
+    if(sides.length) parts.push(sides.join('. ')+'.');
+  }
+  return parts.join(' ');
+}
+function setMsg(t,cls){ const m=$('#msg'); m.textContent=t; m.className='msg'+(cls?' '+cls:''); if(cls||said) say(t); }
+
+/* ---------- Zeichnen ---------- */
+function stoneText(c){ return known(c)?String(c.val):c.typed; }
+function mkStone(c,extra){
+  const b=document.createElement('button'); b.type='button'; b.dataset.id=c.id;
+  let cl='st '+(extra||'');
+  if(c.shown) cl+=' sh'; else if(c.ok) cl+=' ok'; else if(c.given) cl+=' g'; else cl+=' in';
+  if(c.wrong) cl+=' wrong';
+  if(act===c.id&&!done) cl+=' act'+(c.typed?' has':'');
+  if(hl[c.id]) cl+=' '+hl[c.id];
+  b.className=cl;
+  const dots=!isM()&&S.inner==='dots'&&isIn(c.id)&&c.given;
+  if(dots){ const d=document.createElement('span'); d.className='dots'; for(let i=0;i<c.val;i++) d.appendChild(document.createElement('i')); b.appendChild(d); }
+  else b.textContent=stoneText(c);
+  const nm=isM()?'Stein, Reihe '+(+c.id.slice(1,c.id.indexOf('c'))+1)+', Platz '+(+c.id.slice(c.id.indexOf('c')+1)+1):((isIn(c.id)?'Feld ':'Seite ')+DNAME[c.id]);
+  b.setAttribute('aria-label',nm+': '+(dots?c.val+' Plättchen':(stoneText(c)||'leer')));
+  if(known(c)) b.setAttribute('aria-disabled','true');
+  b.onclick=()=>pick(c.id);
+  return b;
+}
+function render(){
+  const bd=$('#board'); bd.innerHTML=''; if(!T) return;
+  const L=T.g.L;
+  if(isM()){
+    bd.style.setProperty('--n',L.n); bd.style.setProperty('--g',L.n===4?'5px':'7px'); bd.className='board';
+    for(let r=L.n-1;r>=0;r--){ const row=document.createElement('div'); row.className='mrow'; for(let c=0;c<L.n-r;c++) row.appendChild(mkStone(cell('r'+r+'c'+c))); bd.appendChild(row); }
+  }else{
+    bd.style.setProperty('--n',3.4); bd.className='board';
+    const t=document.createElement('div'); t.className='tri';
+    t.innerHTML='<svg class="lines" viewBox="0 0 100 92" aria-hidden="true"><polygon points="50,15.6 16,73.6 84,73.6" fill="none" stroke="var(--line)" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+    L.ids.forEach(id=>{ const s=mkStone(cell(id),'p-'+id+(isIn(id)?' i':' s')); t.appendChild(s); });
+    bd.appendChild(t);
+  }
+}
+function acts(){
+  const k=$('#keypad'), a=$('#acts'); k.innerHTML=''; a.innerHTML='';
+  k.classList.toggle('off',done);
+  ['1','2','3','4','5','6','7','8','9','0','⌫','→'].forEach(t=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t;
+    b.setAttribute('aria-label',t==='⌫'?'Löschen':t==='→'?'Nächster Stein':t); b.onclick=()=>key(t); k.appendChild(b); });
+  if(!done){
+    const ok=document.createElement('button'); ok.type='button'; ok.className='big'; ok.textContent='Prüfen'; ok.onclick=check; a.appendChild(ok);
+    const sk=document.createElement('button'); sk.type='button'; sk.className='tool'; sk.textContent='Andere Aufgabe'; sk.onclick=newTask; a.appendChild(sk);
+  }else{
+    const nx=document.createElement('button'); nx.type='button'; nx.className='big go'; nx.textContent=isM()?'Nächste Mauer':'Nächstes Dreieck'; nx.onclick=newTask; a.appendChild(nx);
+    const en=document.createElement('button'); en.type='button'; en.className='tool'; en.textContent='Entdecken'; en.onclick=discover; a.appendChild(en);
+  }
+}
+
+/* ---------- Eingabe ---------- */
+function pick(id){
+  if(done||!T) return; const c=cell(id); if(known(c)) return;
+  act=id; fresh=true; c.wrong=false; render();
+}
+function nextEmpty(from){
+  const ids=T.g.L.ids, i0=Math.max(0,ids.indexOf(from));
+  for(let k=1;k<=ids.length;k++){ const c=cell(ids[(i0+k)%ids.length]); if(!known(c)&&c.typed==='') return c.id; }
+  return null;
+}
+function key(t){
+  if(done||!T) return;
+  if(!act){ act=nextEmpty(T.g.L.ids[0]); if(!act) return; fresh=true; }
+  const c=cell(act); if(!c||known(c)) return;
+  if(t==='→'){ const n=nextEmpty(act); if(n){ act=n; fresh=true; cell(n).wrong=false; } render(); return; }
+  if(t==='⌫'){ c.typed=c.typed.slice(0,-1); fresh=false; render(); return; }
+  c.wrong=false; hl={};
+  if(fresh||c.typed.length>=2||c.typed==='0') c.typed=t; else c.typed+=t;
+  fresh=false;
+  /* voll: zwei Ziffern, oder eine Ziffer, die keine zweite mehr zulässt */
+  if(c.typed.length>=2||+c.typed*10>S.zr){ const n=nextEmpty(act); if(n){ act=n; fresh=true; cell(n).wrong=false; } }
+  render();
+}
+document.addEventListener('keydown',e=>{
+  if(e.target&&/INPUT|TEXTAREA|SUMMARY/.test(e.target.tagName)) return; if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(/^[0-9]$/.test(e.key)) key(e.key); else if(e.key==='Backspace') key('⌫'); else if(e.key==='Enter'&&!done&&!/BUTTON/.test(e.target.tagName||'')) check();
+});
+
+/* ---------- Prüfen und gestufte Hilfe ---------- */
+function bestRel(c){
+  const R=T.g.L.rels, cand=R.map((r,i)=>i).filter(i=>[R[i].s,R[i].a,R[i].b].includes(c.id));
+  const ready=cand.find(i=>[R[i].s,R[i].a,R[i].b].filter(x=>x!==c.id).every(x=>known(cell(x))));
+  return R[ready!==undefined?ready:(T.g.how[c.id]!==undefined?T.g.how[c.id]:cand[0])];
+}
+function check(){
+  if(done||!T) return;
+  const inp=T.cells.filter(c=>!known(c)&&c.typed!=='');
+  if(!inp.length){ setMsg('Trag zuerst Zahlen in die leeren Steine ein. Dann tippe auf Prüfen.','hint'); return; }
+  hl={}; let right=0; const wrong=[];
+  inp.forEach(c=>{ if(+c.typed===c.val){ c.locked=true; c.ok=true; c.wrong=false; right++; } else { c.tries++; c.typed=''; c.wrong=true; wrong.push(c); } });
+  let shown=false, lvl2=null;
+  wrong.forEach(c=>{ if(c.tries>=3){ c.locked=true; c.shown=true; c.wrong=false; shown=true; T.shownAny=true; } else if(c.tries===2&&!lvl2) lvl2=c; });
+  const left=T.cells.filter(c=>!known(c));
+  if(!left.length){
+    done=true; act=null; render(); acts();
+    setMsg(T.shownAny?'Die '+noun()+' ist fertig. Die lila '+(isM()?'Steine':'Felder')+' hast du mit Hilfe gelöst. Das nächste Mal klappt es noch besser!':'Super, alle '+(isM()?'Steine':'Felder')+' stimmen! Die '+noun()+' ist fertig.','good'); return;
+  }
+  let t=right===0&&wrong.length?'Noch keine Zahl stimmt.':right===1?'1 ist richtig.':right+' sind richtig.';
+  if(!wrong.length) t=right===1?'1 ist richtig. Weiter so!':right+' sind richtig. Weiter so!';
+  if(lvl2){
+    const r=bestRel(lvl2); hl[r.a]='hr'; hl[r.b]='hb'; hl[r.s]=(hl[r.s]||'')+' hs';
+    if(r.s===lvl2.id) t+=isM()?' Rechne die zwei Steine darunter zusammen.':' Rechne die zwei Felder an den Ecken zusammen.';
+    else t+=isM()?' Oben steht das Ganze. Wie viel fehlt noch?':' Das Ganze steht an der Seite. Wie viel fehlt noch?';
+    if(wrong.some(c=>c!==lvl2&&!c.shown)) t+=' Auch die anderen markierten Felder noch einmal ansehen.';
+  }else if(wrong.some(c=>!c.shown)) t+=' Schau noch mal bei den markierten '+(isM()?'Steinen':'Feldern')+'.';
+  if(shown) t+=' Bei den lila '+(isM()?'Steinen':'Feldern')+' steht die Lösung.';
+  const nx=wrong.find(c=>!c.shown); act=nx?nx.id:left[0].id; fresh=true;
+  if(nx) nx.wrong=true;
+  render(); setMsg(t,right&&!wrong.length?'good':'hint');
+}
+function discover(){
+  const L=isM()?[
+    'Was passiert mit dem Deckstein, wenn der '+(T.g.L.n===3?'mittlere':'zweite')+' Stein unten 1 größer wird?',
+    'Was passiert mit dem Deckstein, wenn der linke Stein unten 1 größer wird?',
+    'Tausche zwei Zahlen in der unteren Reihe. Ändert sich der Deckstein?',
+    'Kannst du eine Mauer bauen, bei der der Deckstein genau so groß ist wie ein Stein unten?'
+  ]:[
+    'Was passiert mit den Zahlen an den Seiten, wenn ein Feld an einer Ecke 1 mehr bekommt?',
+    'Kannst du ein Dreieck finden, bei dem alle drei Seiten gleich sind?',
+    'Welche zwei Seiten ändern sich, wenn ein Eckfeld größer wird?'
+  ];
+  setMsg('Entdecke: '+L[discI++%L.length],'good');
+}
+
+/* ---------- Kopf und Einstellungen ---------- */
+function set(k,v){ S[k]=v; save(); renderPanel(); newTask(); }
+function h2(p,t){ const h=document.createElement('h2'); h.textContent=t; p.appendChild(h); }
+function hint(p,t){ const e=document.createElement('p'); e.className='hint'; e.textContent=t; p.appendChild(e); }
+function seg(p,label,k,opts){ h2(p,label); const s=document.createElement('div'); s.className='seg'; s.setAttribute('role','group'); s.setAttribute('aria-label',label);
+  opts.forEach(([v,t])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=t; b.setAttribute('aria-pressed',S[k]===v); b.onclick=()=>set(k,v); s.appendChild(b); }); p.appendChild(s); }
+function renderPanel(){
+  const p=$('#panel'); p.innerHTML='';
+  if(LINK){ const n=document.createElement('p'); n.className='linknote'; n.innerHTML='Diese Einstellungen kommen aus einem Link und werden nicht gespeichert. <a href="./">Eigene Einstellungen öffnen</a>'; p.appendChild(n); }
+  seg(p,'Format','format',[['mauer','Zahlenmauer'],['dreieck','Rechendreieck']]);
+  if(S.format==='mauer'){
+    seg(p,'Stufen','stufen',[[3,'3 Stufen'],[4,'4 Stufen']]);
+    if(S.stufen===4&&S.zr===10) hint(p,'Bei 4 Stufen im Zahlenraum 10 gibt es nur wenige Mauern. Mit Zahlenraum 20 oder mit Null gibt es mehr.');
+  }else{
+    seg(p,'Innen','inner',[['dots','Plättchen'],['num','Zahlen']]);
+    hint(p,'Plättchen: In den Feldern an den Ecken liegen Plättchen zum Zählen. Außen an den Seiten steht die Summe.');
+  }
+  seg(p,'Aufgabenart','art',S.format==='mauer'?[['ausrechnen','Ausrechnen'],['luecken','Lücken'],['deckstein','Deckstein']]:[['ausrechnen','Ausrechnen'],['luecken','Lücken']]);
+  hint(p,S.art==='ausrechnen'?'Ausrechnen: Unten (bzw. innen) ist alles gegeben, die Kinder rechnen nach oben (bzw. außen).':S.art==='luecken'?'Lücken: Gemischt gegeben, es gibt Minus- oder Ergänzungsaufgaben. Jede Aufgabe ist eindeutig lösbar.':'Deckstein: Der oberste Stein und fast alle unteren sind gegeben. Beim Rechendreieck gilt dann „Lücken“.');
+  seg(p,'Zahlenraum','zr',[[10,'bis 10'],[20,'bis 20']]);
+  hint(p,'Der Deckstein bleibt höchstens so groß wie der Zahlenraum.');
+  seg(p,'Steine mit 0','nul',[[0,'Ohne 0'],[1,'Mit 0']]);
+  seg(p,'Vorlesen','speak',[['off','Aus'],['on','An']]);
+  hint(p,'Mit dem Lautsprecher-Knopf kann die Aufgabe immer vorgelesen werden. Die Lösung wird nie vorgelesen.');
+  /* Platz für h2('Arbeitsblätter') – kommt später */
+  h2(p,'Link für diese Einstellung');
+  const r=document.createElement('div'); r.className='row';
+  const out=document.createElement('input'); out.className='linkout'; out.readOnly=true; out.hidden=true; out.setAttribute('aria-label','Link');
+  const cb=document.createElement('button'); cb.type='button'; cb.className='tool'; cb.textContent='Link kopieren';
+  cb.onclick=async()=>{ const u=linkURL(); out.value=u; out.hidden=false; let ok=false; try{ await navigator.clipboard.writeText(u); ok=true; }catch(e){} if(!ok){ try{ out.focus(); out.select(); ok=document.execCommand('copy'); }catch(e){} } cb.textContent=ok?'✓ Kopiert':'Link unten kopieren'; setTimeout(()=>cb.textContent='Link kopieren',2500); };
+  r.appendChild(cb);
+  if(navigator.share){ const sb=document.createElement('button'); sb.type='button'; sb.className='tool'; sb.textContent='Teilen'; sb.onclick=()=>{ try{ navigator.share({title:'Zahlenmauern',url:linkURL()}).catch(()=>{}); }catch(e){} }; r.appendChild(sb); }
+  p.append(r,out);
+  hint(p,'Mit dem Link öffnen sich die Zahlenmauern genau so. Auf dem Gerät wird dabei nichts gespeichert.');
+  const d=document.createElement('button'); d.type='button'; d.className='tool done'; d.textContent='Fertig'; d.onclick=()=>{ $('#settings').open=false; }; p.appendChild(d);
+}
+document.addEventListener('pointerdown',e=>{ const d=$('#settings'); if(d.open&&e.target.isConnected&&!d.contains(e.target)) d.open=false; });
+$('#sayBtn').onclick=()=>{ if(T) say(taskSpeech(),true); };
+
+renderPanel();
+newTask();
+said=true;   /* ab jetzt werden auch Rückmeldungen vorgelesen, wenn „Vorlesen: An“ */
+})();
+</script>
+</body>
+</html>

@@ -10,6 +10,7 @@ Gedacht für iPad, Handy und Digiboard (iPad gespiegelt).
 | `schuettelbox/` | Schüttelbox und Zahlenhaus | Zahlzerlegung mit Schüttelbox, Wendeplättchen oder Würfeln, Zahlenhaus, Partnermodus |
 | `zahlenstrahl/` | Zahlenstrahl | Zahl zeigen, Welche Zahl?, Nachbarzahlen, Schätzen; Länge 10/20/100, Anfang frei oder zufällig, Beschriftung einstellbar, Lupe ab 100 |
 | `zehnerbus/` | Zehnerbus | Zehnerübergang: Einsteigen (plus), Aussteigen (minus), gemischt; zwei Teilschritt-Fragen; Busbahnhof mit vollen Bussen; Ziel 20/50/100 |
+| `zahlenmauern/` | Zahlenmauern | Zahlenmauer (3 oder 4 Stufen) und Rechendreieck (mit Plättchen oder Zahlen); Ausrechnen, Lücken, Deckstein; Zahlenraum 10/20; gestufte Hilfe mit rot/blau |
 
 Startseite: `index.html` im Hauptordner – dort wählt man die App. Jede App lässt sich auch direkt über `index.html` im jeweiligen Ordner öffnen.
 
@@ -28,6 +29,8 @@ In beiden Apps gibt es in den Einstellungen „Link kopieren“. Ein solcher Lin
 - **Zahlenstrahl** (`zahlenstrahl/?…`): `spiel` (zeigen, welche, nachbarn, schaetzen, luecken), `zr` (5–10, 20, 100 = Länge), `anfang` (Zahl oder zufall), `raum` (10, 20, 50, 100 – Zahlenraum bei zufälligem Anfang), `beschriftung` (alle, fuenfer, zehner, ende, einige), `vorgegeben` (1, 2, 3 – Anzahl der Zahlen bei „einige“), `luecken` (2, 3, 4, 5, alle – Kästchen beim Spiel „Lücken füllen“), `vorlesen` (aus, aufgaben, alles).
   Beispiel: `zahlenstrahl/?spiel=zeigen&zr=10&anfang=10`
 - **Zehnerbus** (`zehnerbus/?…`): `art` (plus, minus, gemischt), `ziel` (20, 50, 100), `wuerfel` (10, 2, 3), `einfach` (auto, fragen = auch ohne Zehnerübergang rechnen), `fahrten` (10, 20, endlos – nur bei gemischt), `start` (auto, kinder = Kinder tippen die Anfangszahl ein), `vorlesen` (aus, aufgaben, alles). Beispiel: `zehnerbus/?art=gemischt&ziel=50&fahrten=10&einfach=fragen`
+- **Zahlenmauern** (`zahlenmauern/?…`): `format` (mauer, dreieck), `stufen` (3, 4), `innen` (plaettchen, zahlen – nur Dreieck), `zr` (10, 20), `art` (ausrechnen, luecken, deckstein – beim Dreieck gilt deckstein als luecken), `null` (1 = Steine mit 0, 0 = ohne), `vorlesen` (aus, an)
+  Beispiel: `zahlenmauern/?format=mauer&stufen=4&zr=20&art=luecken`
 
 ## Arbeitsblätter (Schüttelbox)
 
