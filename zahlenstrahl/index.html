@@ -218,14 +218,14 @@ const $=s=>document.querySelector(s);
 const NS='http://www.w3.org/2000/svg';
 const KEY='zahlenstrahl-v1';
 const DEF={mode:'zeigen',zr:10,labels:'alle',speak:'tasks',start:0,rnd:false,raum:100,giv:2,gaps:3}; // raum = Zahlenraum bei zufälligem Anfang; zr = Länge des Strahls, start = erste Zahl, rnd = Anfang zufällig
-const MODES=[['zeigen','Zahl zeigen'],['welche','Welche Zahl?'],['nachbarn','Nachbarzahlen'],['schaetzen','Schätzen'],['luecken','Lücken füllen']];
+const MODES=[['zeigen','Zahl zeigen'],['welche','Welche Zahl?'],['nachbarn','Nachbarzahlen'],['schaetzen','Schätzen'],['luecken','Lücken füllen'],['verbinden','Zahlen verbinden']];
 const LABELS=[['alle','Alle Zahlen'],['fuenfer','Fünfer und Zehner'],['zehner','Nur Zehner'],['ende','Nur Anfang und Ende'],['einige','Nur einige Zahlen']];
 const okLabels=zr=>zr===100?['zehner','ende']:zr<=10?['alle','fuenfer','ende','einige']:['alle','fuenfer','zehner','ende','einige'];
 let S={...DEF};
 try{ const v=JSON.parse(localStorage.getItem(KEY)||'null'); if(v&&typeof v==='object') S={...DEF,...v}; }catch(e){}
 
 /* ---------- Einstellungen per Link (nur für diese Sitzung, wird nicht gespeichert) ---------- */
-const LP=[['spiel','mode',[['zeigen','zeigen'],['welche','welche'],['nachbarn','nachbarn'],['schaetzen','schaetzen'],['luecken','luecken']]],
+const LP=[['spiel','mode',[['zeigen','zeigen'],['welche','welche'],['nachbarn','nachbarn'],['schaetzen','schaetzen'],['luecken','luecken'],['verbinden','verbinden']]],
   ['luecken','gaps',[['2',2],['3',3],['4',4],['5',5],['6',6],['8',8],['alle','alle']]],
   ['zr','zr',[['5',5],['6',6],['7',7],['8',8],['9',9],['10',10],['20',20],['100',100]]],
   ['raum','raum',[['10',10],['20',20],['50',50],['100',100]]],
@@ -268,8 +268,8 @@ function fromBag(lo,hi){
 const isEinige=()=>S.labels==='einige'&&S.mode!=='schaetzen'; // nur vorgegebene Zahlen beschriftet, auch Anfang/Ende nicht
 const isLabeled=v=>{ if(isEinige()) return !!(task&&task.giv&&task.giv.includes(v)); const L=S.mode==='schaetzen'?'ende':S.labels; return L==='alle'||(L==='fuenfer'&&v%5===0)||(L==='zehner'&&v%10===0)||v===lo||v===max(); };
 // vorgegebene Zahlen: zufällig, nie t (bei Nachbarn auch nicht t±1), möglichst nicht nebeneinander
-function pickGiv(t){
-  const n=S.giv, bad=v=>v===t||(S.mode==='nachbarn'&&Math.abs(v-t)===1);
+function pickGiv(t,ex){
+  const n=S.giv, bad=v=>v===t||(ex&&ex.includes(v))||(S.mode==='nachbarn'&&Math.abs(v-t)===1);
   const a=[]; for(let v=lo;v<=max();v++) if(!bad(v)) a.push(v);
   for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
   const g=[]; a.forEach(v=>{ if(g.length<n&&!g.some(x=>Math.abs(x-v)<2)) g.push(v); });
@@ -302,13 +302,14 @@ function newTask(){
   lo=S.rnd?Math.floor(Math.random()*(S.raum-S.zr+1)):S.start; if(S.rnd) bag=[];
   const m=max(); const einige=isEinige();
   // „Welche Zahl?“ mit „Nur einige Zahlen“: der Pfeil darf auch auf Anfang oder Ende zeigen (Kinder finden den Anfang selbst)
-  let t=S.mode==='luecken'?null:einige&&S.mode==='welche'?fromBag(lo,m):fromBag(lo+1,m-1);
+  let t=S.mode==='luecken'||S.mode==='verbinden'?null:einige&&S.mode==='welche'?fromBag(lo,m):fromBag(lo+1,m-1);
   // „Welche Zahl?“: nicht auf eine beschriftete Zahl zeigen (außer wenn alle beschriftet sind – dann wird das Schild versteckt)
   if(S.mode==='welche'&&S.labels!=='alle'&&!einige){ for(let k=0;k<20&&isLabeled(t);k++) t=fromBag(lo+1,m-1); }
-  task={mode:S.mode,t,giv:einige?pickGiv(t):[]};
+  task={mode:S.mode,t,giv:[]}; vs={sel:null,spot:null,drag:null,guide:null}; if(S.mode==='verbinden') vInit();
+  task.giv=einige?pickGiv(t,task.tg||[]):[];
   if(S.mode==='luecken'){ task.gaps=pickGaps(task.giv); gx={typed:{},ok:new Set(),bad:new Set(),rev:new Set(),act:task.gaps[0]}; }
-  lupeBase=S.zr===100&&S.mode!=='zeigen'&&S.mode!=='schaetzen'&&S.mode!=='luecken'?lupeAt(t):null;
-  const txt={zeigen:`Zeig die ${t}!`,schaetzen:`Wo ungefähr liegt die ${t}?`,welche:'Welche Zahl ist hier?',nachbarn:`Welche Zahlen sind die Nachbarn der ${t}?`,luecken:task&&task.gaps&&task.gaps.length===1?'Welche Zahl fehlt?':'Welche Zahlen fehlen?'}[S.mode];
+  lupeBase=S.zr===100&&S.mode!=='zeigen'&&S.mode!=='schaetzen'&&S.mode!=='luecken'&&S.mode!=='verbinden'?lupeAt(t):null;
+  const txt={zeigen:`Zeig die ${t}!`,schaetzen:`Wo ungefähr liegt die ${t}?`,welche:'Welche Zahl ist hier?',nachbarn:`Welche Zahlen sind die Nachbarn der ${t}?`,luecken:task&&task.gaps&&task.gaps.length===1?'Welche Zahl fehlt?':'Welche Zahlen fehlen?',verbinden:'Bring die Ballons an die richtige Stelle.'}[S.mode];
   $('#taskText').textContent=txt; setMsg('',''); render(); say(txt);
 }
 function setMsg(t,cls){ const m=$('#msg'); m.textContent=t; m.className='msg'+(cls?' '+cls:''); }
@@ -335,22 +336,22 @@ function drawLine(svg,from,to,opts){
   for(let z=Math.floor(from/10)*10;z<to;z+=10){ const a=Math.max(from,z), b=Math.min(to,z+10); svg.appendChild(el('rect',{x:X(a),y:y-22,width:X(b)-X(a),height:44,fill:(z/10)%2?c('--band2'):c('--band'),rx:4})); }
   svg.appendChild(el('line',{x1:X(from)-8,y1:y,x2:X(to)+14,y2:y,stroke:c('--ink'),'stroke-width':3,'stroke-linecap':'round'}));
   svg.appendChild(el('path',{d:`M${X(to)+18} ${y} l-11 -7 v14 z`,fill:c('--ink')}));
-  const fs=opts.fs, small=step<7, cand=[];
+  const fs=opts.fs, small=step<7, cand=[], isAlso=v=>opts.alsoLabel===v||!!(opts.also&&opts.also.has(v));
   for(let v=from;v<=to;v++){
     const big=v%10===0, mid=v%5===0, len=big?18:mid?13:(small?5:9);
     svg.appendChild(el('line',{x1:X(v),y1:y-len,x2:X(v),y2:y+len,stroke:c('--ink'),'stroke-width':big?3:mid?2.4:(small?1:1.6)}));
-    if((isLabeled(v)||opts.alsoLabel===v)&&opts.hideLabel!==v&&!(opts.hide&&opts.hide.has(v))) cand.push(v);
+    if((isLabeled(v)||isAlso(v))&&opts.hideLabel!==v&&!(opts.hide&&opts.hide.has(v))) cand.push(v);
   }
   // Beschriftung ohne Überlappung: markierte Zahl > Anfang/Ende > Zehner > Fünfer > Rest.
   // Bei sehr engem Strahl (alle Zahlen, Handy) abwechselnd in zwei Zeilen.
-  const pri=v=>v===opts.alsoLabel?0:(v===from||v===to)?1:v%10===0?2:v%5===0?3:4;
+  const pri=v=>isAlso(v)?0:(v===from||v===to)?1:v%10===0?2:v%5===0?3:4;
   const rows=[[],[]], wOf=v=>String(v).length*fs*.6+4;
   cand.sort((a,b)=>pri(a)-pri(b)||a-b).forEach(v=>{
     const r=opts.stagger&&(v-from)%2===1?1:0, x=X(v), w=wOf(v);
     if(rows[r].some(([a,b])=>x-w/2<b&&x+w/2>a)) return;
     rows[r].push([x-w/2,x+w/2]);
-    const big=v%10===0||v===opts.alsoLabel;
-    svg.appendChild(el('text',{x,y:y+20+fs+(r?fs+3:0),'text-anchor':'middle','font-size':fs,'font-weight':big?700:400,fill:opts.alsoLabel===v?c('--ok'):c('--ink'),'font-family':'Andika,sans-serif'},v));
+    const big=v%10===0||isAlso(v);
+    svg.appendChild(el('text',{x,y:y+20+fs+(r?fs+3:0),'text-anchor':'middle','font-size':fs,'font-weight':big?700:400,fill:isAlso(v)?c('--ok'):c('--ink'),'font-family':'Andika,sans-serif'},v));
   });
   if(gapL) gapL.forEach((b,k)=>{
     const top=boxTop+b.r*(bh+6), col=b.st==='ok'?c('--ok'):b.st==='bad'||b.st==='rev'?c('--hint'):c('--muted');
@@ -400,6 +401,7 @@ function render(){
   if(dense===1&&fs<14){ stagger=true; fs=Math.min(20,stepPx*2/(digits*.62+.25)); }
   fs=Math.max(11,fs);
   const opts={h:(len===100?120:130)+(stagger?fs+4:0),y:len===100?62:66,fs,stagger};
+  if(mode==='verbinden'){ $('#lupe').hidden=$('#lupeLab').hidden=true; renderBal(svg,fs,stagger); renderControls(); return; }
   if(mode==='welche'&&!solved) opts.hideLabel=t;
   if(solved) opts.alsoLabel=t;
   if(mode==='nachbarn') opts.alsoLabel=t;
@@ -433,6 +435,7 @@ function renderControls(){
   c.innerHTML=''; ans.hidden=true; kp.hidden=true;
   const B=(txt,cls,fn,dis,lab)=>{ const b=document.createElement('button'); b.type='button'; b.className=cls; b.textContent=txt; b.onclick=fn; if(dis) b.disabled=true; if(lab) b.setAttribute('aria-label',lab); c.appendChild(b); return b; };
   if(solved){ B('Nächste Aufgabe','big next',newTask).focus({preventScroll:true}); return; }
+  if(mode==='verbinden') return;
   if(mode==='zeigen'||mode==='schaetzen'){
     if(mode==='zeigen') B('◀','nudge',()=>nudge(-1),marker==null,'Eins nach links');
     B('Prüfen','big',check,marker==null);
@@ -460,10 +463,96 @@ function pick(svgId,e){
 }
 ['svg','svgL'].forEach(id=>{
   const s=$('#'+id); let down=false;
-  s.addEventListener('pointerdown',e=>{ const gt=e.target.closest&&e.target.closest('[data-g]'); if(gt&&task&&task.mode==='luecken'){ pickGap(+gt.dataset.g); return; } down=true; try{ s.setPointerCapture(e.pointerId); }catch(_){} pick(id,e); });
-  s.addEventListener('pointermove',e=>{ if(down) pick(id,e); });
-  ['pointerup','pointercancel'].forEach(ev=>s.addEventListener(ev,()=>{ down=false; }));
+  s.addEventListener('pointerdown',e=>{ if(task&&task.mode==='verbinden'){ if(id==='svg'){ try{ s.setPointerCapture(e.pointerId); }catch(_){} vDown(e); } return; } const gt=e.target.closest&&e.target.closest('[data-g]'); if(gt&&task&&task.mode==='luecken'){ pickGap(+gt.dataset.g); return; } down=true; try{ s.setPointerCapture(e.pointerId); }catch(_){} pick(id,e); });
+  s.addEventListener('pointermove',e=>{ if(task&&task.mode==='verbinden'){ if(id==='svg') vMove(e); return; } if(down) pick(id,e); });
+  ['pointerup','pointercancel'].forEach(ev=>s.addEventListener(ev,e=>{ down=false; if(task&&task.mode==='verbinden'&&id==='svg') vUp(e,ev==='pointercancel'); }));
 });
+
+/* ---------- Zahlen verbinden (Ballons) ---------- */
+const BCOL=['#F6D55C','#8FD19E','#C7A6EA','#F5A962','#CFE27A']; // gelb, grün, lila, orange, hellgrün – kein Rot/Blau (Farbcode der Zerlegung)
+const BAL_Y=250, BAL_RX=21, BAL_RY=25;
+let vs={sel:null,spot:null,drag:null,guide:null}, spotT=null;
+function vInit(){
+  const len=S.zr, n=len===100?4:len<=6?3:len<=10?4:5, a=[];
+  for(let v=lo;v<=max();v++) if(len<100||v%10===0) a.push(v);
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  const tg=[]; a.forEach(v=>{ if(tg.length<n&&!tg.some(x=>Math.abs(x-v)<2)) tg.push(v); }); a.forEach(v=>{ if(tg.length<n&&!tg.includes(v)) tg.push(v); });
+  tg.sort((x,y)=>x-y); task.tg=tg;
+  // Plätze gleichmäßig; Zuordnung so, dass kein Ballon über seiner Stelle schwebt (möglichst ≥ 2 Schritte daneben)
+  const f=tg.map((_,k)=>(k+.5)/tg.length+(Math.random()-.5)*.06), need=Math.max(2/len,.08), cols=[...BCOL];
+  for(let i=cols.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [cols[i],cols[j]]=[cols[j],cols[i]]; }
+  let best=[...tg], bs=-1;
+  for(let k=0;k<300&&bs<need;k++){ const p=[...tg]; for(let i=p.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [p[i],p[j]]=[p[j],p[i]]; }
+    const md=Math.min(...p.map((v,j)=>Math.abs(f[j]-(v-lo)/len))); if(md>bs){ bs=md; best=p; } }
+  task.bal=best.map((v,k)=>({v,col:cols[k],f:f[k],row:k%2,placed:false,fails:0,from:null}));
+}
+function balSVG(svg,b,x,cy,Y,att){ // att: x-Position der Stelle (festgemacht) oder null
+  const col=b.col, rx=BAL_RX+(String(b.v).length>2?4:0), ry=BAL_RY, ky=cy+ry, dark='#3B4A40';
+  const g=el('g',{}); const fnt={'font-family':'Andika,sans-serif'};
+  if(att!=null){ const L=Y-2-(ky+5); g.appendChild(el('path',{d:`M${x} ${ky+5} C${x+11} ${ky+5+L*.3} ${x-11} ${ky+5+L*.7} ${att} ${Y-2}`,fill:'none',stroke:dark,'stroke-width':2.2,'stroke-linecap':'round'})); g.appendChild(el('circle',{cx:att,cy:Y,r:6,fill:col,stroke:dark,'stroke-width':2.5})); }
+  else g.appendChild(el('path',{d:`M${x} ${ky+5} c9 11 -9 22 0 34`,fill:'none',stroke:dark,'stroke-width':2.2,'stroke-linecap':'round'}));
+  g.appendChild(el('path',{d:`M${x} ${ky-2} l-6 9 h12 z`,fill:col,stroke:dark,'stroke-width':2,'stroke-linejoin':'round'}));
+  if(b.v===vs.sel&&att==null) g.appendChild(el('ellipse',{cx:x,cy,rx:rx+7,ry:ry+7,fill:'none',stroke:getComputedStyle(document.documentElement).getPropertyValue('--mark').trim(),'stroke-width':6}));
+  g.appendChild(el('ellipse',{cx:x,cy,rx,ry,fill:col,stroke:dark,'stroke-width':2.5}));
+  g.appendChild(el('path',{d:`M${x-rx*.55} ${cy-ry*.35} q${rx*.1} ${-ry*.45} ${rx*.45} ${-ry*.55}`,fill:'none',stroke:'#fff','stroke-opacity':.7,'stroke-width':3,'stroke-linecap':'round'}));
+  g.appendChild(el('text',{x,y:cy+1,'text-anchor':'middle','dominant-baseline':'central','font-size':String(b.v).length>2?23:28,'font-weight':700,fill:'#1E2B22',...fnt},b.v));
+  if(att==null){ g.setAttribute('data-b',b.v); g.setAttribute('role','button'); g.setAttribute('aria-label','Ballon '+b.v); g.style.cursor='grab';
+    g.appendChild(el('circle',{cx:x,cy:cy+6,r:28,fill:'#fff','fill-opacity':0})); } // Tippfläche rund 56 px
+  svg.appendChild(g); return g;
+}
+function renderBal(svg,fs,stagger){
+  const Y=BAL_Y, placed=new Set(task.bal.filter(b=>b.placed).map(b=>b.v));
+  const g=drawLine(svg,lo,max(),{h:Y+66+(stagger?fs+4:0),y:Y,fs,stagger,hide:new Set(task.tg.filter(v=>!placed.has(v))),also:placed});
+  const W=geo.svg.W, rows=[[],[],[]], reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(hintTick!=null) svg.appendChild(el('circle',{cx:g.X(hintTick),cy:Y,r:12,fill:'none',stroke:g.c('--hint'),'stroke-width':3}));
+  if(vs.spot!=null){ svg.appendChild(el('circle',{cx:g.X(vs.spot),cy:Y,r:13,fill:'none',stroke:g.c('--hint'),'stroke-width':4})); arrowSVG(svg,vs.spot,g); }
+  const anim=(gE,b,px,py)=>{ if(!b.from) return; const dx=b.from.x-px, dy=b.from.y-py; b.from=null; if(reduce) return;
+    gE.style.transform=`translate(${dx}px,${dy}px)`; requestAnimationFrame(()=>requestAnimationFrame(()=>{ gE.style.transition='transform .4s ease'; gE.style.transform='translate(0px,0px)'; })); };
+  task.bal.filter(b=>b.placed).sort((a,b)=>a.v-b.v).forEach(b=>{ const x=g.X(b.v); let r=0; while(r<2&&rows[r].some(px=>Math.abs(px-x)<52)) r++; rows[r].push(x);
+    b.px=x; b.py=Y-72-46*r; anim(balSVG(svg,b,x,b.py,Y,x),b,b.px,b.py); });
+  task.bal.filter(b=>!b.placed).forEach(b=>{ b.hx=28+b.f*(W-56); b.hy=Y-(b.row?216:168);
+    anim(balSVG(svg,b,b.hx,b.hy,Y,null),b,b.hx,b.hy); });
+}
+function vPoint(e){ const r=$('#svg').getBoundingClientRect(), k=geo.svg.W/r.width; return {x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k,k}; }
+function sayNum(v){ const k=lastSaid; say(String(v)); lastSaid=k; }
+function vDown(e){
+  if(solved||vs.drag||!geo.svg) return;
+  const p=vPoint(e), gt=e.target.closest&&e.target.closest('[data-b]');
+  if(gt){ const b=task.bal.find(x=>x.v===+gt.dataset.b&&!x.placed); if(!b) return; vs.drag={b,sx:e.clientX,sy:e.clientY,k:p.k,moved:false,g:gt,dx:0,dy:0}; vs.spot=null; sayNum(b.v); return; }
+  if(vs.sel!=null){ const b=task.bal.find(x=>x.v===vs.sel&&!x.placed);
+    if(b&&p.y>=BAL_Y-70){ vAttempt(b,p.x,{x:b.hx,y:b.hy}); return; }
+    vs.sel=null; render(); }
+}
+function vMove(e){
+  const d=vs.drag; if(!d) return; const dx=(e.clientX-d.sx)*d.k, dy=(e.clientY-d.sy)*d.k;
+  if(!d.moved){ if(Math.hypot(dx,dy)<8) return; d.moved=true; const svg=$('#svg'); svg.appendChild(d.g); vs.sel=null;
+    vs.guide=el('g',{'pointer-events':'none'}); vs.guide.appendChild(el('line',{stroke:'#5A6B5F','stroke-width':2,'stroke-dasharray':'4 4'})); vs.guide.appendChild(el('circle',{r:9,fill:'none',stroke:'#9C6A0C','stroke-width':3})); svg.appendChild(vs.guide); }
+  d.dx=dx; d.dy=dy; d.g.style.transition='none'; d.g.style.transform=`translate(${dx}px,${dy}px)`;
+  const G=geo.svg, x=d.b.hx+dx, v=Math.max(lo,Math.min(max(),Math.round((x-G.pad)/G.step+G.from))), tx=G.X(v), ln=vs.guide.firstChild, ci=vs.guide.lastChild;
+  ln.setAttribute('x1',x); ln.setAttribute('y1',d.b.hy+BAL_RY+40+dy); ln.setAttribute('x2',tx); ln.setAttribute('y2',BAL_Y-4); ci.setAttribute('cx',tx); ci.setAttribute('cy',BAL_Y);
+}
+function vUp(e,cancel){
+  const d=vs.drag; if(!d) return; vs.drag=null; const b=d.b;
+  if(!d.moved){ if(!cancel) vs.sel=vs.sel===b.v?null:b.v; render(); return; }
+  if(cancel){ b.from={x:b.hx+d.dx,y:b.hy+d.dy}; render(); return; }
+  vAttempt(b,b.hx+d.dx,{x:b.hx+d.dx,y:b.hy+d.dy});
+}
+function nearestKnownV(t){ const known=v=>v>=lo&&v<=max()&&((!task.tg.includes(v)&&isLabeled(v))||task.bal.some(b=>b.placed&&b.v===v)); for(let d=1;d<=S.zr;d++){ for(const v of [t-d,t+d]) if(known(v)) return v; } return lo; }
+// Ablegen: der nächste Strich zählt (bei Länge 100 genügt ±2, die Striche liegen dort sehr eng)
+function vAttempt(b,x,from){
+  const G=geo.svg, v=Math.max(lo,Math.min(max(),Math.round((x-G.pad)/G.step+G.from)));
+  vs.sel=null; hintTick=null; vs.spot=null; b.from=from; clearTimeout(spotT);
+  if(S.zr===100?Math.abs(v-b.v)<=2:v===b.v){
+    b.placed=true;
+    if(task.bal.every(q=>q.placed)){ solved=true; render(); feedback('Richtig! Alle Ballons sind festgemacht.','good'); }
+    else { render(); feedback(`Richtig! Die ${b.v} liegt hier.`,'good'); }
+    return;
+  }
+  b.fails++;
+  if(b.fails>=3){ vs.spot=b.v; render(); feedback(`Hier ist die Stelle für die ${b.v}.`,'hint'); spotT=setTimeout(()=>{ if(task&&vs.spot===b.v&&!solved){ vs.spot=null; render(); } },3500); return; }
+  if(b.fails===2){ hintTick=nearestKnownV(b.v); render(); feedback(`Tipp: Zähl von der ${hintTick} aus ${hintTick<b.v?'weiter':'zurück'}.`,'hint'); return; }
+  render(); feedback(`Die ${b.v} liegt ${dirWord(v,b.v)}.`,'hint');
+}
 
 /* ---------- Prüfen ---------- */
 const dirWord=(from,to)=>to>from?'weiter rechts':'weiter links';
@@ -474,6 +563,7 @@ function pickGap(v){ if(!task||solved||gx.ok.has(v)) return; gx.act=v; render();
 function nextEmptyGap(a){ const g=task.gaps, i=g.indexOf(a); for(let k=1;k<g.length;k++){ const n=g[(i+k)%g.length]; if(!gx.ok.has(n)&&!gx.typed[n]) return n; } return null; }
 function check(){
   const mode=task.mode, t=task.t;
+  if(mode==='verbinden') return;
   if(mode==='zeigen'){
     if(marker===t){ solved=true; render(); feedback(`Richtig! Hier ist die ${t}.`,'good'); return; }
     tries++;
@@ -527,7 +617,7 @@ const kp=$('#keypad');
   b.onclick=()=>key(k); kp.appendChild(b);
 });
 function key(k){
-  if(!task||solved) return;
+  if(!task||solved||task.mode==='verbinden') return;
   if(k==='ok') return check();
   if(task.mode==='luecken'){
     const a=gx.act; if(a==null||gx.ok.has(a)) return;
@@ -550,7 +640,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Backspace'){ key('del'); return; }
   if(e.key==='ArrowLeft'){ nudge(-1); return; }
   if(e.key==='ArrowRight'){ nudge(1); return; }
-  if(e.key==='Enter'){ e.preventDefault(); if(solved) newTask(); else if(!$('#ctrl .big').disabled) check(); }
+  if(e.key==='Enter'){ e.preventDefault(); if(solved) newTask(); else { const bb=$('#ctrl .big'); if(bb&&!bb.disabled) check(); } }
 });
 $('#sayBtn').onclick=()=>say(lastSaid||$('#taskText').textContent,true);
 
@@ -572,7 +662,7 @@ function renderPanel(){
   const p=$('#panel'); p.innerHTML='';
   if(LINK){ const n=document.createElement('p'); n.className='linknote'; n.innerHTML='Diese Einstellungen kommen aus einem Link und werden nicht gespeichert. <a href="./">Eigene Einstellungen öffnen</a>'; p.appendChild(n); }
   seg(p,'Spielart','mode',MODES);
-  hint(p,'Zahl zeigen: Zahl auf dem Strahl antippen, mit ◀ ▶ genau einstellen. Welche Zahl?: Der Pfeil zeigt auf eine Zahl. Nachbarzahlen: Zahl davor und danach. Schätzen: Nur Anfang und Ende sind beschriftet. Lücken füllen: Zahlen in leere Kästchen schreiben.');
+  hint(p,'Zahl zeigen: Zahl auf dem Strahl antippen, mit ◀ ▶ genau einstellen. Welche Zahl?: Der Pfeil zeigt auf eine Zahl. Nachbarzahlen: Zahl davor und danach. Schätzen: Nur Anfang und Ende sind beschriftet. Lücken füllen: Zahlen in leere Kästchen schreiben. Zahlen verbinden: Ballons an die richtige Stelle ziehen oder erst den Ballon und dann die Stelle antippen.');
   if(S.mode==='luecken'){ seg(p,'Lücken','gaps',[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6'],[8,'8'],['alle','Alle']]); hint(p,S.zr===100?'Bei Länge 100 sind nur Zehner Lücken (höchstens 5). Die Lupe ist hier aus.':'Wie viele Zahlen fehlen am Strahl? Auch Zahlen ohne Beschriftung können fehlen. „Alle“: jede Zahl ohne Beschriftung wird ein Kästchen, bei „Alle Zahlen“ bleiben nur Anfang und Ende stehen.'); }
   seg(p,'Länge des Strahls','zr',[[5,'5'],[6,'6'],[7,'7'],[8,'8'],[9,'9'],[10,'10'],[20,'20'],[100,'100']]);
   h2(p,'Anfang des Strahls');
@@ -592,7 +682,7 @@ function renderPanel(){
   seg(p,'Vorlesen','speak',[['off','Aus'],['tasks','Aufgaben'],['all','Aufgaben und Rückmeldung']]);
   h2(p,'Arbeitsblätter');
   const wb=document.createElement('button'); wb.type='button'; wb.className='tool'; wb.textContent='🖨 Arbeitsblätter öffnen'; wb.onclick=()=>openSheets(); p.appendChild(wb);
-  hint(p,'Sechs Blätter zum Drucken: Zahlen eintragen, Pfeile zeichnen, Schätzen, Nachbarzahlen, Weiterzählen, Hüpfen. Mit Beispiel, Lösung, Übungsheft und Broschüre.');
+  hint(p,'Sieben Blätter zum Drucken: Zahlen eintragen, Pfeile zeichnen, Schätzen, Zahlen verbinden (Luftballons), Nachbarzahlen, Weiterzählen, Hüpfen. Mit Beispiel, Lösung, Übungsheft und Broschüre.');
   h2(p,'Link für diese Einstellung');
   const r=document.createElement('div'); r.className='row';
   const out=document.createElement('input'); out.className='linkout'; out.readOnly=true; out.hidden=true; out.setAttribute('aria-label','Link');
@@ -615,6 +705,7 @@ const WSH={
   eintragen:{grp:'strahl',title:'Zahlen eintragen',icon:'box',text:'Welche Zahlen fehlen? Schreib sie in die Kästchen.'},
   pfeile:{grp:'strahl',title:'Pfeile zeichnen',icon:'arrow',text:'Zeichne für jede Zahl einen Pfeil an die richtige Stelle am Zahlenstrahl.'},
   schaetzen:{grp:'strahl',title:'Schätzen',icon:'est',text:'Nur Anfang und Ende stehen da. Wo ungefähr liegt die Zahl? Zeichne einen Pfeil.'},
+  verbinden:{grp:'strahl',title:'Zahlen verbinden',icon:'bal',text:'Verbinde jeden Luftballon mit der richtigen Stelle am Zahlenstrahl.'},
   nachbarn:{grp:'zaehlen',title:'Nachbarzahlen',icon:'pair',text:'Schreib die Nachbarzahlen auf: die Zahl davor und die Zahl danach.'},
   weiter:{grp:'zaehlen',title:'Weiterzählen',icon:'box',text:'Zähl weiter und schreib die fehlenden Zahlen in die Kästchen. Bei ◀ zählst du rückwärts.'},
   huepfen:{grp:'zaehlen',title:'Hüpfen am Strahl',icon:'hop',text:'Mach die Sprünge am Zahlenstrahl und schreib auf, wo du landest.'}
@@ -658,6 +749,17 @@ function wsGen(t){
   if(t==='pfeile'){
     return Array.from({length:nStrips},(_,i)=>{ const lo=wsLo(), hi=lo+len;
       return {lo,hi,tg:pickFew(range(lo+1,hi-1),3,len===100?6:len===5?0:1),ex:i===0}; });
+  }
+  if(t==='verbinden'){
+    // Ballons gemischt über dem Strahl: Plätze gleichmäßig verteilt, Zielzahlen so zugeordnet, dass kein Ballon über seiner Stelle steht
+    const n=len<=10?4:5, w=176, pad=5, step=(w-pad-9)/len, need=Math.max(2*step,14);
+    return Array.from({length:4},(_,i)=>{ const lo=wsLo(), hi=lo+len;
+      let c=range(lo,hi); if(len===100) c=c.filter(v=>v%10===0);
+      const tg=pickFew(c,n,len<=6||len===100?0:1), m=tg.length;
+      const sl=tg.map((_,k)=>8+(k+.5)*(w-16)/m+(wrnd(7)-3));
+      let best=tg, bs=-1;
+      for(let k=0;k<300&&bs<need;k++){ const p=shuf(tg), md=Math.min(...p.map((v,j)=>Math.abs(sl[j]-(pad+(v-lo)*step)))); if(md>bs){ bs=md; best=p; } }
+      return {lo,hi,tg,bal:best.map((v,k)=>({v,x:sl[k],r:k%2})),ex:i===0}; });
   }
   if(t==='schaetzen'){
     return Array.from({length:5},(_,i)=>{ const lo=wsLo(), hi=lo+len; let c=range(lo+2,hi-2); if(len===100) c=c.filter(v=>v%10);
@@ -706,6 +808,12 @@ function sP(o){
   (o.hops||[]).forEach(h=>{ const d=h.b>h.a?1:-1, col=h.cls==='sol'?SOLC:INK; for(let v=h.a;v!==h.b;v+=d){ const x1=X(v),x2=X(v+d),hh=Math.min(5,Math.abs(x2-x1)*.55+1.5);
     g+=`<path d="M${x1} ${y-.8} Q${(x1+x2)/2} ${y-.8-hh*1.7} ${x2} ${y-.8}" fill="none" stroke="${col}" stroke-width=".4"/><path d="M${x2} ${y-.8} l${-d*1.1} -1.1 l${d*.2} 1.4 z" fill="${col}"/>`; } });
   (o.dots||[]).forEach(v=>{ g+=`<circle cx="${X(v)}" cy="${y}" r="1.3" fill="${INK}"/>`; });
+  // Luftballons (Zahlen verbinden): Verbindungslinien von der Schnur zur Stelle, dann die Ballons darüber
+  const balGeo=b=>{ const cy=b.r?18.5:8, ry=6.2; return {cy,ry,ky:cy+ry,ey:cy+ry+6.9}; };
+  (o.bal||[]).forEach(b=>{ if(!b.link) return; const q=balGeo(b), col=b.link==='sol'?SOLC:INK;
+    g+=`<path d="M${b.x} ${q.ey} L${X(b.v)} ${y-1.4}" fill="none" stroke="${col}" stroke-width="${b.link==='sol'?.45:.4}" ${b.link==='ex'?'stroke-dasharray="1.2 .9"':''}/><circle cx="${X(b.v)}" cy="${y}" r="1.5" fill="${col}"/><circle cx="${X(b.v)}" cy="${y}" r="2.6" fill="none" stroke="${col}" stroke-width=".3"/>`; });
+  (o.bal||[]).forEach(b=>{ const q=balGeo(b), big=String(b.v).length>2, rx=big?6.4:5.5, x=b.x;
+    g+=`<path d="M${x} ${q.ky+1.6} c2 1.8 -2 3.6 0 5.3" fill="none" stroke="${INK}" stroke-width=".35"/><path d="M${x-1.1} ${q.ky+1.7} L${x} ${q.ky-.2} L${x+1.1} ${q.ky+1.7}z" fill="${INK}"/><ellipse cx="${x}" cy="${q.cy}" rx="${rx}" ry="${q.ry}" fill="#fff" stroke="${INK}" stroke-width=".5"/><text x="${x}" y="${q.cy+.2}" text-anchor="middle" dominant-baseline="central" font-size="${big?5:6}" font-weight="700" fill="${INK}" font-family="Andika,sans-serif">${b.v}</text>`; });
   (o.arrows||[]).forEach(a=>{ const x=X(a.v), col=a.cls==='sol'?SOLC:INK;
     g+=`<line x1="${x}" y1="${y-9}" x2="${x}" y2="${y-2.2}" stroke="${col}" stroke-width=".5"/><path d="M${x} ${y-1} l-1.5 -2.6 h3 z" fill="${col}"/>`;
     if(a.txt!=null) g+=`<text x="${x}" y="${y-10.2}" text-anchor="middle" font-size="3.6" font-weight="700" fill="${col}" ${a.cls==='sol'?'font-style="italic"':''} font-family="Andika,sans-serif">${a.txt}</text>`; });
@@ -714,11 +822,12 @@ function sP(o){
 }
 const exMark=ex=>ex?'<span class="sidx">★</span>':'';
 // Abstand zwischen den Strahlen so, dass die Seite gefüllt ist (mm)
-const GAP={eintragen:l=>l===100?26:16,pfeile:l=>l===100?22:13,schaetzen:()=>14,weiter:()=>8,huepfen:()=>5};
+const GAP={eintragen:l=>l===100?26:16,pfeile:l=>l===100?22:13,schaetzen:()=>14,verbinden:()=>9,weiter:()=>8,huepfen:()=>5};
 const gapStyle=t=>`style="margin-bottom:${(GAP[t]||(()=>5))(WS.len)}mm"`;
 function wsBody(d,sol,t){
   if(t==='eintragen') return d.map((s,i)=>`<div class="strow" ${gapStyle(t)}>${exMark(s.ex)}${sP({lo:s.lo,hi:s.hi,top:6,lab:v=>s.giv?s.giv.includes(v):WS.labels==='alle'?!s.tg.includes(v):labRule(v,s.lo,s.hi),boxes:s.tg.map((v,k)=>({v,txt:(s.ex&&k===0)||sol?v:'',cls:s.ex&&k===0?'ex':'sol'}))})}</div>`).join('');
   if(t==='pfeile') return d.map(s=>`<div class="strow" ${gapStyle(t)}>${exMark(s.ex)}<div class="stask">Zeichne Pfeile: ${s.tg.join(' · ')}</div>${sP({lo:s.lo,hi:s.hi,top:13,lab:v=>labRule(v,s.lo,s.hi),arrows:s.tg.map((v,k)=>(s.ex&&k===0)?{v,txt:v}:sol?{v,txt:v,cls:'sol'}:null).filter(Boolean)})}</div>`).join('');
+  if(t==='verbinden') return d.map(s=>`<div class="strow" ${gapStyle(t)}>${exMark(s.ex)}${sP({lo:s.lo,hi:s.hi,top:37,lab:v=>labRule(v,s.lo,s.hi)&&!s.tg.includes(v),bal:s.bal.map((b,k)=>({...b,link:sol?'sol':(s.ex&&k===0)?'ex':null}))})}</div>`).join('');
   if(t==='schaetzen'){ const tol=WS.len===100?5:WS.len===20?1:0;
     return (sol&&tol?`<p class="snote">Gestrichelt: Bereich, der als gut geschätzt gilt (± ${tol}).</p>`:'')+d.map(s=>{ const v=s.tg[0]; return `<div class="strow" ${gapStyle(t)}>${exMark(s.ex)}<div class="stask">Wo liegt die ${v}?</div>${sP({lo:s.lo,hi:s.hi,top:13,empty:true,lab:v=>v===s.lo||v===s.hi,arrows:s.ex?[{v,txt:v}]:sol?[{v,txt:v,cls:'sol'}]:[],band:sol&&tol?[Math.max(s.lo,v-tol),Math.min(s.hi,v+tol)]:null})}</div>`; }).join(''); }
   if(t==='nachbarn'){
@@ -736,6 +845,7 @@ const ICONS={
   est:`<svg class="sico" viewBox="0 0 40 40"><path d="M3 24h32" stroke="#1f2937" stroke-width="2.4" stroke-linecap="round"/><path d="M37 24l-4-2.5v5z" fill="#1f2937"/><path d="M5 19v10M33 19v10" stroke="#1f2937" stroke-width="2.4"/><text x="20" y="15" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937" font-family="Andika,sans-serif">?</text></svg>`,
   pair:`<svg class="sico" viewBox="0 0 40 40"><rect x="2" y="13" width="10" height="12" fill="none" stroke="#1f2937" stroke-width="2"/><rect x="28" y="13" width="10" height="12" fill="none" stroke="#1f2937" stroke-width="2"/><text x="20" y="23.5" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2937" font-family="Andika,sans-serif">7</text></svg>`,
   hop:`<svg class="sico" viewBox="0 0 40 40"><path d="M3 28h32" stroke="#1f2937" stroke-width="2.4" stroke-linecap="round"/><path d="M37 28l-4-2.5v5z" fill="#1f2937"/><path d="M8 24v8M18 24v8M28 24v8" stroke="#1f2937" stroke-width="2"/><path d="M8 26Q13 12 18 26M18 26Q23 12 28 26" fill="none" stroke="#1f2937" stroke-width="2"/></svg>`,
+  bal:`<svg class="sico" viewBox="0 0 40 40"><path d="M3 33h32" stroke="#1f2937" stroke-width="2.4" stroke-linecap="round"/><path d="M37 33l-4-2.5v5z" fill="#1f2937"/><path d="M8 29v8M16 29v8M24 29v8M32 29v8" stroke="#1f2937" stroke-width="2"/><ellipse cx="20" cy="11" rx="8" ry="9" fill="none" stroke="#1f2937" stroke-width="2.2"/><path d="M18 20l2-2 2 2z" fill="#1f2937"/><path d="M20 21c-3 2.5 3 5 0 8" fill="none" stroke="#1f2937" stroke-width="1.8"/><path d="M20 29l8 4" stroke="#1f2937" stroke-width="1.6" stroke-dasharray="2 1.6"/></svg>`,
   mix:`<svg class="sico" viewBox="0 0 40 40"><path d="M3 24h32" stroke="#1f2937" stroke-width="2.4" stroke-linecap="round"/><path d="M37 24l-4-2.5v5z" fill="#1f2937"/><path d="M7 20v8M15 20v8M23 20v8M31 20v8" stroke="#1f2937" stroke-width="2"/><path d="M15 21Q19 9 23 21" fill="none" stroke="#1f2937" stroke-width="2"/></svg>`
 };
 const lbl=()=>WS.rnd?`Länge ${WS.len}, Anfang zufällig${wsZR()<100?` (bis ${wsZR()})`:''}`:`${WS.start} bis ${WS.start+WS.len}`;
@@ -774,7 +884,7 @@ function wsCompactSol(land){
     const t=pg.type, d=pg.d, title=`<div class="cbt">Seite ${i+1} · ${WSH[t].title}</div>`;
     const lines=arr=>`<div class="cbl">${arr.map(x=>`<span>${x}</span>`).join('')}</div>`;
     if(t==='eintragen') return {h:7.5+d.length*4.6,html:title+lines(d.map((s,k)=>(s.ex?'★ ':(k)+') ')+s.tg.join(' · ')))};
-    if(t==='pfeile'||t==='schaetzen'){ const mini=d.map((s,k)=>`<div class="cbs"><span>${s.ex?'★':k+')'}</span>${sP({lo:s.lo,hi:s.hi,w:colW-6,top:10,empty:t==='schaetzen',lab:v=>v===s.lo||v===s.hi||(t!=='schaetzen'&&WS.len<100&&v%10===0),arrows:s.tg.map(v=>({v,txt:v,cls:'sol'}))})}</div>`).join('');
+    if(t==='pfeile'||t==='schaetzen'||t==='verbinden'){ const mini=d.map((s,k)=>`<div class="cbs"><span>${s.ex?'★':k+')'}</span>${sP({lo:s.lo,hi:s.hi,w:colW-6,top:10,empty:t==='schaetzen',lab:v=>v===s.lo||v===s.hi||(t!=='schaetzen'&&WS.len<100&&v%10===0),arrows:s.tg.map(v=>({v,txt:v,cls:'sol'}))})}</div>`).join('');
       return {h:7.5+d.length*(WS.len<=10?26:WS.len===20?23:22),html:title+mini}; }
     if(t==='nachbarn') return {h:7.5+Math.ceil(d.items.length/2)*4.6,html:title+`<div class="cbb">${d.items.map(it=>`<span>${it.ex?'★ ':''}${it.n-1} <b>${it.n}</b> ${it.n+1}</span>`).join('')}</div>`};
     if(t==='weiter') return {h:7.5+d.length*4.4,html:title+`<div class="cbl small">${d.map(s=>`<span>${s.ex?'★ ':''}${range(s.lo,s.hi).join(' ')}</span>`).join('')}</div>`};
@@ -841,7 +951,7 @@ function wsRender(){
   wsFit();
 }
 function wsFit(){ const sp=$('#spages'); if(!sp) return; const w=sp.clientWidth-24, mm=96/25.4; sp.style.setProperty('--f',Math.min(1,w/((sp.classList.contains('landscape')?297:210)*mm)).toFixed(4)); }
-const MODE2WS={zeigen:'pfeile',welche:'eintragen',nachbarn:'nachbarn',schaetzen:'schaetzen',luecken:'eintragen'};
+const MODE2WS={zeigen:'pfeile',welche:'eintragen',nachbarn:'nachbarn',schaetzen:'schaetzen',luecken:'eintragen',verbinden:'verbinden'};
 function openSheets(st){
   if(st&&st.types) Object.assign(WS,st);
   else { WS.len=S.zr; WS.start=S.start; WS.rnd=!!S.rnd; WS.labels=okLab(S.zr).includes(S.labels)?S.labels:(S.zr===100?'zehner':'alle'); WS.zr=S.rnd&&S.raum>S.zr?S.raum:100; WS.giv=[1,2,3].includes(S.giv)?S.giv:2; WS.seed=newSeed(); WS.type=MODE2WS[S.mode]||'eintragen'; WS.types=[WS.type]; WS.gaps=S.mode==='luecken'&&[2,3,4,5,6,8,'alle'].includes(S.gaps)?S.gaps:'auto'; }
@@ -849,7 +959,7 @@ function openSheets(st){
   $('#settings').open=false; $('#sheets').hidden=false; document.body.style.overflow='hidden';
   wsNew(); wsRender();
 }
-const TCODE={eintragen:'e',pfeile:'p',schaetzen:'s',nachbarn:'n',weiter:'w',huepfen:'h'}, LCODE={alle:'a',fuenfer:'f',zehner:'z',ende:'e',einige:'g'};
+const TCODE={eintragen:'e',pfeile:'p',schaetzen:'s',nachbarn:'n',weiter:'w',huepfen:'h',verbinden:'v'}, LCODE={alle:'a',fuenfer:'f',zehner:'z',ende:'e',einige:'g'};
 function heftCode(){
   const ts=WS.heft?WS.types:[WS.type];
   return ['1',ts.map(t=>TCODE[t]).join(''),WS.len+'.'+(WS.rnd?'r'+(wsZR()<100?wsZR():''):WS.start),LCODE[WS.labels]+(WS.labels==='einige'?WS.giv:''),(WS.sol?'l':'')+(WS.heft?'h':'')+(WS.heft&&WS.booklet?'b':''),WS.pages,WS.seed.toString(36)].concat(WS.gaps!=='auto'&&ts.includes('eintragen')?[WS.gaps==='alle'?'a':WS.gaps]:[]).join('~');

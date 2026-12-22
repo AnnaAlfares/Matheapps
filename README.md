@@ -8,7 +8,7 @@ Gedacht für iPad, Handy und Digiboard (iPad gespiegelt).
 |---|---|---|
 | `blitzrechnen/` | Blitzrechnen | Zehner-/Zwanzigerfeld kurz zeigen, Würfel, Vorlesefunktion |
 | `schuettelbox/` | Schüttelbox und Zahlenhaus | Zahlzerlegung mit Schüttelbox, Wendeplättchen oder Würfeln, Zahlenhaus, Partnermodus |
-| `zahlenstrahl/` | Zahlenstrahl | Zahl zeigen, Welche Zahl?, Nachbarzahlen, Schätzen; Länge 10/20/100, Anfang frei oder zufällig, Beschriftung einstellbar, Lupe ab 100 |
+| `zahlenstrahl/` | Zahlenstrahl | Zahl zeigen, Welche Zahl?, Nachbarzahlen, Schätzen, Lücken füllen, Zahlen verbinden (Ballons); Länge 10/20/100, Anfang frei oder zufällig, Beschriftung einstellbar, Lupe ab 100 |
 | `zehnerbus/` | Zehnerbus | Zehnerübergang: Einsteigen (plus), Aussteigen (minus), gemischt; zwei Teilschritt-Fragen; Busbahnhof mit vollen Bussen; Ziel 20/50/100 |
 | `zahlenmauern/` | Zahlenmauern | Zahlenmauer (3 oder 4 Stufen) und Rechendreieck (mit Plättchen oder Zahlen); Ausrechnen, Lücken, Deckstein; Zahlenraum 10/20; gestufte Hilfe mit rot/blau |
 
